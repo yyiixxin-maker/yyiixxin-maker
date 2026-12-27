@@ -160,6 +160,8 @@ body:after{position:fixed;pointer-events:none;content:"";inset:0;z-index:1;backg
 #parts button:after{content:"";position:absolute;height:2px;left:5px;right:5px;background:var(--gold);opacity:0;bottom:0}
 #parts button[aria-pressed=true]:after{opacity:1}
 #parts button[aria-pressed=true],#parts button:hover{color:#ffdb9e}
+#tryAgain{pointer-events:auto;color:#ffd59b;font-size:14px;padding:8px 22px;height:auto;border:1px solid #ffd59b55;border-radius:24px}
+#tryAgain:after{display:none}
 #partInfo{font-size:clamp(14px,1.06vw,21px);color:#c0c7d2;line-height:1.8;letter-spacing:.02em;margin:1.22em auto 0;text-wrap:balance}
 /* Shared orbit, index and project pages */
 #library{background:linear-gradient(100deg,#06090ff0,#070e19d6 77%);padding-inline:max(var(--pad),calc(50% - 681px));scrollbar-width:thin;scrollbar-color:#efe3c644 transparent}

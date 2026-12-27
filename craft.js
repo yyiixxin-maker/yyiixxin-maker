@@ -36,7 +36,8 @@ function createCraft(redraw) {
    let data
    const zipped=typeof DecompressionStream==='function'
    const read=async file=>{
-     const response=await fetch(window.localStudio?.[file]||'studio/yx01.'+file)
+     const signal=typeof AbortSignal==='function'&&AbortSignal.timeout?AbortSignal.timeout(18000):undefined
+     const response=await fetch(window.localStudio?.[file]||'studio/yx01.'+file,{signal})
      if(!response.ok)throw Error('Mesh '+response.status)
      return response
    }
@@ -245,7 +246,7 @@ function createCraft(redraw) {
      ctx.putImageData(buffer,0,0)
    }}
  }
- const parts=get('parts').querySelectorAll('button'),info=get('partInfo')
+ const parts=get('parts').querySelectorAll('[role="group"] button'),info=get('partInfo')
  let dpr=1,fit=1,mask=0
  function resize(){
    const big=lab.open
@@ -406,13 +407,25 @@ function createCraft(redraw) {
  })
  addEventListener('resize',()=>{resize();wake()})
  document.addEventListener('visibilitychange',wake)
- load().then(()=>{
-   if(lab.open)choose(part)
- }).catch(()=>{
-   broken=true;frame.dataset.mode='image'
-   if(lab.open)info.textContent='当前显示 Blender 渲染预览。'
-   get('rotateShip').disabled=get('explode').disabled=get('align').disabled=true
- })
+ const retry=get('tryAgain')
+ function enableControls(value){
+   for(const b of [get('rotateShip'),get('explode'),get('align'),...parts])b.disabled=!value
+ }
+ function acquire(){
+   retry.hidden=true;broken=false
+   enableControls(false)
+   if(lab.open)info.textContent='正在装配探测器…'
+   load().then(()=>{
+     enableControls(true)
+     if(lab.open){choose(part);resize()}
+   }).catch(()=>{
+     broken=true;frame.dataset.mode='image'
+     if(lab.open)info.textContent='当前显示 Blender 渲染预览。'
+     retry.hidden=false
+   })
+ }
+ retry.onclick=acquire
+ acquire()
  return {show,resize,open,close,get active(){return lab.open}}
 }
 

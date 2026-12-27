@@ -53,19 +53,25 @@ function createOrrery(onSelect){
       const tex=new Image()
       tex.decoding='async'
       tex.onload=()=>{
-        if(large||!body.image)body.image=tex
-        if(large)body.detailed=true
+        if(large===true||!body.image||(large==='medium'&&!body.detailed))body.image=tex
+        if(large===true){body.detailed=true;body.failures=0;body.retryAt=0}
         if(listing)document.dispatchEvent(new Event('worldtexture'))
         wake()
       }
-      tex.onerror=()=>{if(large)body.requested=false}
+      tex.onerror=()=>{
+        if(large!==true)return
+        body.requested=false
+        body.failures=(body.failures||0)+1
+        body.retryAt=performance.now()+(body.failures===1?4800:body.failures===2?24500:Infinity)
+      }
       tex.src=src
     }
     body.refine=()=>{
-      if(body.requested||body.detailed)return
+      if(body.requested||body.detailed||performance.now()<(body.retryAt||0))return
       const src=window.localMaps?.[p.id]||(location.protocol!=='file:'?'maps/'+p.id+'.webp':null)
       if(src){body.requested=true;loadSurface(src,true)}
     }
+    body.medium=()=>{if(window.smallMaps?.[p.id]&&!body.detailed)loadSurface(window.smallMaps[p.id],'medium')}
     if(window.smallMaps?.[p.id])loadSurface(window.smallMaps[p.id],false)
     else body.refine()
     return body
@@ -548,7 +554,8 @@ function createOrrery(onSelect){
     prior=previousFrame;switching=focus>=0&&next!==focus?0:1
     direction=dir||1
     focus=visible=next
-    bodies[next].refine()
+    if(next!==0||!earth)bodies[next].refine()
+    if(next===0&&!earthHi&&!navigator.connection?.saveData)earthMaps(true)
     measure();recenter()
     if(opening&&next!==0)bodies[next].spin=opening.spin
     if(opening&&next===0){
@@ -561,7 +568,23 @@ function createOrrery(onSelect){
     spin(!reduced.matches)
     wake()
   }
+  addEventListener('online',()=>{
+    for(const body of bodies){body.failures=0;body.retryAt=0}
+    if(focus>0)bodies[focus].refine()
+    if(!earthHi&&!navigator.connection?.saveData)earthMaps(true)
+    document.dispatchEvent(new Event('worldtexture'))
+    wake()
+  })
+  let enhancing=false
   function overview(showList){
+    if(!showList&&window.thumbnailAtlas&&!enhancing){
+      enhancing=true
+      const preload=document.createElement('script')
+      preload.src='lod.js?v=3';preload.async=true
+      preload.onload=()=>bodies.forEach(b=>b.medium())
+      preload.onerror=()=>{enhancing=false}
+      document.head.append(preload)
+    }
     focus=-1;listing=showList;studio=false;wide=0;get('detail').classList.remove('expanded')
     points.clear();world.classList.remove('grabbing')
     if(showList){fly=0;visible=-1;switching=1}

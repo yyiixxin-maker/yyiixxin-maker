@@ -35,7 +35,7 @@ document.querySelectorAll('[data-i]').forEach(i=>i.outerHTML=icon(i.dataset.i))
 const byId=id=>document.getElementById(id), map=byId('map'), library=byId('library'), dialog=byId('detail'), sheet=byId('sheet')
 const owner='yyiixxin-maker', github='https://github.com/'+owner, baseTitle=document.title
 const attr=' target="_blank" rel="noopener noreferrer"'
-const art=p=>'<span class="mini'+(p.ring?' ring':'')+'"><img loading="lazy" src="'+(p.id==='bridge-route'?'studio/emblem.webp':'space/'+p.id+'.webp')+'" alt=""></span>'
+const art=p=>'<span class="mini'+(p.ring?' ring':'')+'"><img loading="lazy" src="'+(window.thumbnailAtlas?.[p.id]||(p.id==='bridge-route'?'studio/emblem.webp':'space/'+p.id+'.webp'))+'" alt=""></span>'
 const tags=tech=>'<div class="tags">'+tech.map(t=>'<span>'+t+'</span>').join('')+'</div>'
 const system=createOrrery(select)
 let filter='全部',returnView='tour',timer
