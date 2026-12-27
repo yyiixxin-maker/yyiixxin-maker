@@ -1,29 +1,46 @@
-# yyiixxin-maker
+<a href="https://yyiixxin-maker.github.io/bridge-route/"><img src="assets/routes.svg" width="100%" alt="yyiixxin-maker · 后端开发、信息检索与路径优化。点击查看 BridgeRoute 早班场景的 18 站配送路线"></a>
 
-我把交易系统里遇到的问题拆成可以运行、比较和复查的小实验。下面三个项目分别从配送、检索和交易一致性入手。
+我从商城后端做起，把下单、搜索和配送中遇到的问题做成可以复现的实验。
 
-## [BridgeRoute](https://github.com/yyiixxin-maker/bridge-route)　城市配送优化
+### 技术栈
 
-一座桥临时封闭，有限的车辆怎样在规定时间内多送几站？Rust 求解器可以编译成 WebAssembly，直接在浏览器里调整条件、查看路线和回放行程。
+<p align="center">
+  <img src="assets/services.svg" width="410" alt="Java、Spring、MySQL、Redis、RabbitMQ、Vue">
+  <img src="assets/engineering.svg" width="410" alt="Python、PyTorch、Rust、WebAssembly、TypeScript、GitHub Actions">
+</p>
 
-[打开地图](https://yyiixxin-maker.github.io/bridge-route/) · [看一个启发式算法失手的例子](https://yyiixxin-maker.github.io/bridge-route/?scene=counterexample) · [500 组小规模对照实验](https://github.com/yyiixxin-maker/bridge-route/blob/main/ALGORITHMS.md)
+### 精选项目
 
-[![BridgeRoute 城市配送路线](https://yyiixxin-maker.github.io/bridge-route/preview.png)](https://yyiixxin-maker.github.io/bridge-route/)
+**[BridgeRoute](https://github.com/yyiixxin-maker/bridge-route)　城市配送优化**　<sub>Rust · WebAssembly · TypeScript</sub><br>
+中桥封闭时，同样三辆车，优化方案比就近派送多送了 **3 站**，少跑了 **11.4 公里**。<br>
+[试算封桥场景](https://yyiixxin-maker.github.io/bridge-route/?scene=rush) · [查看八站反例](https://yyiixxin-maker.github.io/bridge-route/?scene=counterexample) · [500 组对照实验](https://github.com/yyiixxin-maker/bridge-route/blob/main/ALGORITHMS.md)
 
-## [Retrieval Diff](https://github.com/yyiixxin-maker/retrieval-diff)　中英文检索评测
+**[Retrieval Diff](https://github.com/yyiixxin-maker/retrieval-diff)　中英文检索评测**　<sub>Python · BM25 · E5</sub><br>
+在 60 道自编题上，BM25 与 E5 融合后的平均 nDCG@5 高于 E5，但有 **5 道题** 得分下降。<br>
+[打开交互报告](https://yyiixxin-maker.github.io/retrieval-diff/) · [追踪排名下降](https://yyiixxin-maker.github.io/retrieval-diff/?a=e5&b=rrf&q=q17) · [评测方法](https://github.com/yyiixxin-maker/retrieval-diff/blob/main/METHODOLOGY.md)
 
-给 BM25 加上多语种向量检索之后，哪些问题的正确文档反而排得更靠后？这个 Python 工具可以比较不同排序方案、查看相关文档原文，并将质量下降接入 CI。
+**[TradeFlow](https://github.com/yyiixxin-maker/mall-swarm-tradeflow)　商城交易可靠性**　<sub>Java · Spring Cloud · MySQL</sub><br>
+基于 mall-swarm 二次开发。用 MySQL 条件更新预留库存，给订单加行锁来协调支付与关单，再通过事务 Outbox 和 RabbitMQ 重试投递失败的消息。<br>
+[交易可靠性报告](https://github.com/yyiixxin-maker/mall-swarm-tradeflow/blob/main/TRADEFLOW_RELIABILITY_REPORT.md) · [端到端联调记录](https://github.com/yyiixxin-maker/mall-swarm-tradeflow/blob/main/E2E_TEST_REPORT.md)
 
-[查看交互评测](https://yyiixxin-maker.github.io/retrieval-diff/) · [看一个排名退步的例子](https://yyiixxin-maker.github.io/retrieval-diff/?a=e5&b=rrf&q=q17) · [评测方法](https://github.com/yyiixxin-maker/retrieval-diff/blob/main/METHODOLOGY.md)
+<p align="center">
+  <a href="https://yyiixxin-maker.github.io/bridge-route/"><img src="https://yyiixxin-maker.github.io/bridge-route/preview.png" width="410" alt="打开 BridgeRoute 配送路线地图"></a>
+  <a href="https://yyiixxin-maker.github.io/retrieval-diff/"><img src="https://yyiixxin-maker.github.io/retrieval-diff/preview.png" width="410" alt="打开 Retrieval Diff 逐题排名对比"></a>
+</p>
 
-[![Retrieval Diff 排名对比](https://yyiixxin-maker.github.io/retrieval-diff/preview.png)](https://yyiixxin-maker.github.io/retrieval-diff/)
+### 公开项目贡献
 
-## [TradeFlow](https://github.com/yyiixxin-maker/mall-swarm-tradeflow)　商城交易可靠性
+<!-- snapshot -->
 
-在开源 mall-swarm 的基础上，围绕重复提交、库存竞争、支付与关单并发和消息重试进行二次开发。后端使用 Java、Spring Cloud、MySQL 和 RabbitMQ。
+<p align="center">
+  <a href="https://github.com/yyiixxin-maker#js-contribution-activity-description"><img src="assets/activity.svg" width="410" alt="参与仓库 6，代码提交 12"></a>
+  <a href="https://github.com/yyiixxin-maker#js-contribution-activity-description"><img src="assets/pulls.svg" width="410" alt="发起 PR 7，已合并 PR 3"></a>
+</p>
 
-[交易可靠性报告](https://github.com/yyiixxin-maker/mall-swarm-tradeflow/blob/main/TRADEFLOW_RELIABILITY_REPORT.md) · [联调记录](https://github.com/yyiixxin-maker/mall-swarm-tradeflow/blob/main/E2E_TEST_REPORT.md)
+<sub>2026.01.01 – 2026.12.27 · 不含主页维护 · [实时贡献](https://github.com/yyiixxin-maker#js-contribution-activity-description)</sub>
 
-## 学习记录
+<!-- /snapshot -->
 
-[llm-learning](https://github.com/yyiixxin-maker/llm-learning) 收集 PyTorch、CUDA 和大模型学习过程中的脚本与实验输出。
+### 学习记录
+
+[llm-learning](https://github.com/yyiixxin-maker/llm-learning) 记录我在笔记本上跑 PyTorch 和 CUDA 的实验，包括 [CPU 与 GPU 矩阵乘法的原始输出](https://github.com/yyiixxin-maker/llm-learning/blob/main/reports/day02_gpu_matmul.txt)。
