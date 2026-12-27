@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Retrieval Diff · 检索评测</title>
+  <style>* { box-sizing: border-box; }
+:root {
+  --ink: #1c2236;
+  --muted: #60697e;
+  --line: #e0e3eb;
+  --violet: #6043c6;
+  --lilac: #f0edff;
+  --slate: #8995ad;
+  --green: #00765d;
+  --red: #af3550;
+  --row-h: 45px;
+  color: var(--ink);
+  background: #f6f7fb;
+  font: 14px/1.55 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+body, h1, h2, h3, p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+button {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: 1px solid transparent; border-radius: 6px;
+  padding: 6px 10px; gap: 6px; transition: background-color .12s;
+}
+button:hover { background: #f1f3f8; }
+button:disabled { opacity: .38; cursor: default; }
+button svg, .search svg { fill:none; stroke: currentColor; stroke-width: 1.8; stroke-linecap:round; stroke-linejoin:round; width:18px; height:18px; }
+:focus-visible { outline: 3px solid #9e8af0; outline-offset: 1px; }
+select { padding: 6px 8px; border: 1px solid #d3d8e4; border-radius: 6px; background: white; min-width:0; }
+.shell { width: min(1376px, 94%); margin: auto; }
+header { background: white; border-bottom: 1px solid var(--line); }
+.header, .wordmark, .header-actions, .heading, .meta, .question-top, .rank-head, .nav, .select-row, .doc-title, .score-line { display:flex; align-items:center; }
+.header { min-height: 68px; gap: 21px; }
+.wordmark { gap:10px; font-size:21px; font-weight:700; letter-spacing:-.54px; white-space:nowrap; }
+.dataset { color:var(--muted); border-left:1px solid #d9dce6; padding-left:20px; overflow-wrap:anywhere; }
+.header-actions { margin-left:auto; gap:12px; white-space:nowrap; }
+.download { border-color:#d3d8e4; font-weight:600; gap:4px; padding-inline:13px; }
+.overview {
+  display:grid; grid-template-columns:minmax(235px, 24%) 1fr;
+  margin:24px 0 0; padding:22px 26px; border:1px solid var(--line);
+  border-radius:12px; background:white;
+}
+.systems { position:relative; padding-right:54px; border-right:1px solid var(--line); display:grid; align-content:center; gap:10px; }
+.select-row { gap:14px; }
+.select-row select { width:100%; font-weight:600; height:37px; }
+.select-row label { white-space:nowrap; color:var(--muted); font-size:13px; }
+.dot { display:inline-block; border-radius:50%; width:9px; height:9px; margin-right:7px; }
+.base { background:var(--slate); }
+.candidate { background:var(--violet); }
+#swap { position:absolute; top:calc(50% - 16px); right:14px; width:32px; height:32px; padding:0; color:var(--muted); }
+.metrics { min-width:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:center; }
+.metric { padding-left:clamp(16px,2.4vw,40px); }
+.metric-title { font-size:13px; font-weight:600; color:#535c73; }
+.score-line { gap:8px; margin:2px 0 8px; flex-wrap:wrap; line-height:1.3; }
+.score-line b { font-size:clamp(21px,2vw,29px); letter-spacing:-.65px; }
+.value { color:var(--muted); font-size:13px; font-weight:600; white-space:nowrap; }
+.up { color:var(--green); }
+.down { color:var(--red); }
+.scale { display:flex; gap:9px; align-items:center; height:15px; font-size:11px; color:var(--muted); }
+.track { height:5px; border-radius:2px; background:#eef0f5; flex:1; }
+.track div { height:100%; border-radius:2px; }
+.confidence { margin:9px 2px 18px; color:var(--muted); font-size:12px; }
+.explorer { background:white; display:grid; grid-template-columns: minmax(325px,31%) minmax(0,1fr); border:1px solid var(--line); border-radius:12px; margin-bottom:32px; overflow:hidden; }
+aside { border-right:1px solid var(--line); min-width:0; display:flex; flex-direction:column; }
+.side-top { padding:19px 18px 14px; border-bottom:1px solid var(--line); }
+.heading, .question-top { justify-content:space-between; gap:12px; }
+h1 { font-size:17px; }
+h1 small { font-weight:500; color:var(--muted); }
+#slice { font-size:13px; padding:4px 7px; max-width:55%; }
+.search { display:flex; align-items:center; border:1px solid var(--line); border-radius:6px; margin:14px 0 12px; color:var(--muted); padding:0 10px; gap:6px; }
+.search:focus-within { border-color:var(--violet); }
+input { padding:7px 0; width:100%; border:none; color:var(--ink); outline:none!important; background:none; }
+#tabs { display:flex; gap:2px; justify-content:space-between; }
+#tabs button { font-size:12px; white-space:nowrap; padding:4px 6px; gap:3px; color:var(--muted); }
+#tabs b { font-weight:600; }
+#tabs [aria-pressed=true] { background:var(--lilac); color:var(--violet); font-weight:600; }
+#list { flex:1 1 0; min-height:400px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#d1d5e0 transparent; }
+.qrow { display:grid; width:100%; border-radius:0; text-align:left; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; padding:13px 18px; border-bottom:1px solid #eff0f4; }
+.qrow[aria-current=true] { box-shadow:inset 3px 0 var(--violet); background:#f4f2ff; }
+.qtext { grid-column:1/-1; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; font-size:14px; }
+.qmeta { font-size:12px; color:var(--muted); }
+.qrow[aria-current=true] .qtext { color:#47349e; font-weight:600; }
+article { padding:22px clamp(20px,2.6vw,40px) 25px; min-width:0; }
+.meta { gap:12px; color:var(--muted); font-size:13px; }
+.meta b { color:var(--violet); }
+.nav { gap:4px; }
+.nav button { border-color:var(--line); padding:4px; }
+h2 { font-size:clamp(18px,1.56vw,23px); line-height:1.5; margin:8px 0 6px; overflow-wrap:anywhere; }
+#score { font-size:13px; color:var(--muted); display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+#score strong { color:var(--ink); font-weight:600; }
+.rank-head { margin:23px 0 8px; justify-content:space-between; gap:10px; font-size:14px; }
+.rank-head strong { overflow-wrap:anywhere; max-width:37%; }
+.rank-head strong:last-child { text-align:right; color:var(--violet); }
+.rank-head span { color:var(--muted); font-size:12px; white-space:nowrap; }
+.legend { display:inline-block; height:3px; width:20px; background:var(--violet); vertical-align:middle; margin-right:5px; }
+#ranks { display:grid; grid-template-columns: 38% 24% 38%; position:relative; min-width:0; }
+.rank-col { min-width:0; }
+.rank-item { height:calc(var(--row-h) - 7px); margin:3.5px 0; position:relative; border:1px solid #e3e6ee; padding:0 11px; border-radius:6px; display:flex; justify-content:flex-start; width:100%; gap:10px; text-align:left; font-size:13px; color:#404962; min-width:0; background:#fafbfe; }
+.rank-item b { color:var(--muted); font-size:12px; font-weight:500; flex:none; }
+.rank-item span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rank-item.gold { background:var(--lilac); color:#5032b7; border-color:#cec5fb; font-weight:600; }
+.rank-item.gold b { color:inherit; }
+.rank-item.active, .rank-item.hover { border-color:var(--violet); box-shadow:0 0 0 1px var(--violet); }
+.rank-item.absent { border-style:dashed; color:#777f93; background:white; }
+#ranks svg { width:100%; display:block; overflow:visible; }
+.connector { fill:none; stroke:#c8cfdb; stroke-width:1.55; vector-effect:non-scaling-stroke; }
+.connector.gold { stroke:#8165e3; stroke-width:2.8; }
+.connector.active, .connector.hover { stroke:var(--violet); stroke-width:3.4; }
+.evidence { border-top:1px solid var(--line); margin-top:20px; padding-top:16px; }
+h3 { font-size:15px; }
+#evidence-id { color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+.doc-title { gap:10px; margin-top:12px; flex-wrap:wrap; font-size:15px; font-weight:600; overflow-wrap:anywhere; }
+.grade { color:var(--violet); font-size:12px; font-weight:500; background:var(--lilac); padding:1px 7px; border-radius:4px; }
+#doc-body { margin-top:5px; line-height:1.8; color:#424b62; overflow-wrap:anywhere; white-space:pre-line; }
+#related { display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-top:12px; font-size:12px; color:var(--muted); }
+#related button { color:var(--violet); border:1px solid #dcd7f8; border-radius:4px; padding:2px 6px; overflow-wrap:anywhere; }
+.empty { padding:60px 16px; text-align:center; color:var(--muted); }
+#reset { color:var(--violet); }
+dialog { width:min(92%,560px); padding:24px; border:none; border-radius:13px; color:var(--ink); line-height:1.8; }
+dialog::backdrop { background:#1c223655; }
+dialog p { margin:14px 0; }
+dialog dl { display:grid; grid-template-columns:75px 1fr; gap:10px; }
+dialog dd { margin:0; }
+dialog dt { font-weight:600; color:var(--violet); }
+dialog small { overflow-wrap:anywhere; color:var(--muted); }
+@media(max-width:1080px) {
+  .overview { grid-template-columns:220px 1fr; padding:20px 16px; }
+  .metric { padding-left:16px; }
+  .score-line { gap:4px; }
+  .header { gap:14px; }
+  .dataset { padding-left:14px; font-size:13px; }
+  .explorer { grid-template-columns:305px minmax(0,1fr); }
+  .side-top { padding:16px 12px 12px; }
+  .rank-item { padding:0 7px; gap:6px; }
+}
+@media(max-width:900px) {
+  .overview { grid-template-columns:1fr; padding:16px; margin-top:16px; }
+  .systems { display:grid; grid-template-columns:1fr 1fr; gap:45px; padding:0 0 15px; border:none; border-bottom:1px solid var(--line); }
+  #swap { left:calc(50% - 16px); top:2px; transform:rotate(90deg); }
+  .metrics { margin-top:14px; gap:16px; }
+  .metric { padding-left:0; }
+  .explorer { grid-template-columns:1fr; }
+  aside { border-right:none; border-bottom:1px solid var(--line); }
+  .side-top { display:grid; grid-template-columns:1fr 1fr; gap:10px 18px; }
+  .search { margin:0; }
+  #tabs { grid-column:1/-1; justify-content:flex-start; gap:12px; }
+  #list { min-height:0; height:162px; flex:auto; }
+  .qrow { gap:0 8px; padding:8px 14px; }
+  .header-actions { gap:5px; }
+  .dataset { display:none; }
+}
+@media(max-width:580px) {
+  :root { --row-h:53px; }
+  .header { min-height:58px; gap:4px; }
+  .wordmark { font-size:17px; gap:7px; }
+  .wordmark svg { width:28px; }
+  .header-actions button { font-size:12px; padding:5px 6px; gap:3px; }
+  .header-actions svg, .download span { display:none; }
+  .overview { margin-top:12px; padding:14px; }
+  .systems { gap:36px; }
+  .select-row { display:block; }
+  .select-row select { font-size:13px; padding:4px; height:33px; margin-top:4px; }
+  #swap { top:25px; }
+  .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px; }
+  .metric-title { font-size:12px; }
+  .score-line { margin:0 0 3px; gap:7px; }
+  .value { font-size:12px; }
+  .scale { height:13px; }
+  .confidence { margin-bottom:12px; }
+  .side-top { grid-template-columns:1fr; gap:10px; }
+  #tabs { justify-content:space-between; gap:2px; }
+  .search input { padding:5px 0; }
+  #list { height:122px; }
+  article { padding:15px 12px 18px; }
+  .rank-head { margin-top:15px; font-size:13px; }
+  .rank-head span { font-size:11px; }
+  .rank-item { font-size:12px; line-height:1.36; gap:4px; padding:0 4px; }
+  .rank-item b { font-size:10px; }
+  .rank-item span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal; overflow-wrap:anywhere; }
+  #ranks { grid-template-columns:40% 20% 40%; }
+  .meta, #score { font-size:12px; gap:6px; }
+  .doc-title { font-size:14px; }
+}
+@media(prefers-reduced-motion:reduce) { * { transition:none!important; } }
+.rank-col { display:flex; flex-direction:column; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header shell">
+    <div class="wordmark">
+      <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="9" fill="#6245cf"/>
+        <path d="M7 10H13C17 10 19 26 23 26H29M7 18H13C17 18 19 10 23 10H29M7 26H13C17 26 19 18 23 18H29" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      Retrieval Diff
+    </div>
+    <span class="dataset" id="dataset"></span>
+    <div class="header-actions">
+      <button id="help" title="查看评测方式和参数">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v.1"/></svg>
+        评测说明
+      </button>
+      <button id="download" class="download">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+        <span>导出 </span>JSON
+      </button>
+    </div>
+  </div>
+</header>
+<main class="shell">
+  <section class="overview" aria-label="检索方法与指标对比">
+    <div class="systems">
+      <div class="select-row">
+        <label for="left"><span class="dot base"></span>基准</label>
+        <select id="left"></select>
+      </div>
+      <div class="select-row">
+        <label for="right"><span class="dot candidate"></span>对比</label>
+        <select id="right"></select>
+      </div>
+      <button id="swap" aria-label="交换对比方法" title="交换对比方法">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4M4 8l4-4 4 4m4-4v16m-4-4 4 4 4-4"/></svg>
+      </button>
+    </div>
+    <div class="metrics" id="metrics"></div>
+  </section>
+  <div class="confidence" id="confidence"></div>
+  <section class="explorer">
+    <aside>
+      <div class="side-top">
+        <div class="heading"><h1>问题列表 <small id="count"></small></h1>
+          <select aria-label="按问题类型筛选" id="slice"><option value="">所有类型</option></select>
+        </div>
+        <div class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+          <input id="search" type="search" placeholder="搜索问题或编号" aria-label="搜索问题或编号">
+        </div>
+        <div id="tabs" aria-label="按 nDCG 变化筛选"></div>
+      </div>
+      <div id="list" aria-label="评测问题"></div>
+    </aside>
+    <article id="detail" aria-label="逐条对比">
+      <div class="question-top">
+        <div class="meta" id="meta"></div>
+        <div class="nav">
+          <button id="previous" aria-label="上一道问题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button id="next" aria-label="下一道问题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+      </div>
+      <h2 id="question"></h2>
+      <div id="score"></div>
+      <div class="rank-head">
+        <strong id="l-name"></strong>
+        <span><i class="legend"></i>已标注相关</span>
+        <strong id="r-name"></strong>
+      </div>
+      <div id="ranks"></div>
+      <div class="evidence">
+        <div class="heading"><h3>文档原文</h3><div id="evidence-id"></div></div>
+        <div class="doc-title" id="doc-title"></div>
+        <p id="doc-body"></p>
+        <div id="related"></div>
+      </div>
+    </article>
+    <div class="empty" id="empty" hidden>没有符合条件的问题。<button id="reset">清除筛选</button></div>
+  </section>
+</main>
+<dialog id="guide">
+  <div class="heading"><h2>如何读这份评测</h2><form method="dialog"><button aria-label="关闭说明">关闭</button></form></div>
+  <p>上方是所选问题类型的平均分。搜索和涨跌筛选只改变左侧列表。连线表示同一篇文档在两个排名中的位置，点击标题可查看原文。没有对应连线时，文档只出现在一方的展示范围内。</p>
+  <dl>
+    <dt>nDCG</dt><dd>按相关等级和名次给分，越接近理想排序越好。标注等级为 1 到 3，未标注按 0 处理。</dd>
+    <dt>Recall</dt><dd>前 K 篇文档覆盖的相关文档数占全部相关文档数的比例。</dd>
+    <dt>MRR</dt><dd>首篇相关文档名次的倒数，再对问题取平均。前 K 名中未找到则为 0。</dd>
+    <dt>Hit rate</dt><dd>前 K 名中找到至少一篇相关文档的问题占比。</dd>
+  </dl>
+  <p>差值为对比分数减去基准分数。全量区间对每道问题的 nDCG 差值做 2,000 次配对有放回抽样，取均值的第 2.5 和 97.5 百分位。问题之间可能相似，区间仅用于描述这份样本。</p>
+  <p id="run-info"></p>
+  <small id="fingerprint"></small>
+</dialog>
+<script type="application/json" id="payload">{"version":"0.1.0","fingerprint":"40e485849705817b353bb179c5d67ced80873a4ebffcabb400d9009e0c4221bc","settings":{"k":5,"baseline":"bm25","candidate":"rrf","dataset":"shopdesk","external":[],"encoder":{"model":"Xenova/multilingual-e5-small","revision":"761b726dd34fb83930e26aab4e9ac3899aa1fa78","weights":"model_quantized.onnx","numpy":"2.5.5","onnxruntime":"1.32.0","tokenizers":"0.23.3","provider":"CPUExecutionProvider"},"rrf_depth":10,"rrf_constant":60},"documents":[{"id":"ack","title":"消费确认时机","text":"消费者手动 ACK 必须晚于业务事务提交。异常退出可能触发重新投递，处理器先按事件编号查重，再检查当前订单状态，避免多次执行同一条消息。"},{"id":"address","title":"下单后修改地址","text":"订单生成时复制收件人、电话和详细地址作为配送快照。稍后编辑个人地址簿不会同步到已有订单。发货前要通过订单改址流程修改并保留操作记录。"},{"id":"admin","title":"后台角色权限","text":"管理端菜单按角色分配，隐藏按钮仅改善界面体验。服务端对导出订单、调整库存、人工关单分别检查权限，权限不足返回 403。"},{"id":"auth","title":"网关身份传递","text":"移动端在 Authorization 头中携带 Bearer 令牌。网关验证会话并覆盖客户端自报的会员头，下游使用可信会员标识。令牌过期返回 401，客户端重新登录。"},{"id":"cache","title":"商品详情缓存","text":"商品更新后删除 Redis 详情缓存，未命中时回源数据库并设置带随机偏移的过期时间。页面上的库存提示仅供参考，结算时由数据库再次判断。"},{"id":"callback","title":"支付通知校验","text":"收到支付渠道的异步通知，先验签，再逐项比对商户、应用编号、订单号、币种和实收金额。交易未成功或字段不一致时不能将订单标记为已支付。"},{"id":"cart","title":"购物车结算后的清理","text":"下单成功只删除本次勾选且版本未变的购物车条目。用户在另一终端修改数量后保留新版本。清理失败可稍后重试，不能重做整笔下单。"},{"id":"confirm","title":"发布确认与退避","text":"RabbitMQ 返回 publisher confirm 且路由成功才把事件标为已发送。未确认、退回或连接断开时保留任务，按指数退避加抖动设置下一次尝试时间。"},{"id":"early","title":"延时消息提前抵达","text":"关单处理器使用服务端时钟对照 expireAt。若尚未到达付款截止时间，按剩余时间重新安排检查。消息的首次投递时间不能直接作为订单过期的证据。"},{"id":"export","title":"报表导出时间范围","text":"导出按店铺时区计算日期边界，开始时刻包含在内，结束日期次日零点不包含在内。翻页按创建时间和订单号排序，避免同秒记录跨页重复。"},{"id":"hold","title":"库存差异核对","text":"夜间核对每个货号的预留量与待付款订单明细总和。若不匹配，生成差异工单并附受影响订单列表，禁止直接把预留列清零。"},{"id":"lag","title":"投递积压告警","text":"监控最老未发送事件的等待秒数与待发送总量。最老事件持续超阈值时先排查发布器租约和消息代理连接，再查看各路由的失败次数。"},{"id":"late-pay","title":"关单后的异常到账","text":"款项成功但本地订单已经关闭时，写入 REVIEW 对账队列，保存外部流水及关闭时间。不可自动恢复订单，也不可重新扣库存。由运营核实后处理退款。"},{"id":"lease","title":"多实例发布任务抢占","text":"发布器先在短事务内申请批次租约，写出 workerId 与到期时间。网络调用期间不持有数据库行锁。实例宕机后，其他节点可以接手过期租约。"},{"id":"lock-order","title":"批量锁的顺序","text":"一次结算可能同时占用多个货号。先合并相同 SKU，再按编号升序申请行锁，减少不同购物篮相互等待的概率。事务遇到死锁后整体退避重试。"},{"id":"notify","title":"发货通知去重","text":"短信任务按包裹编号和通知类型生成唯一业务键，同一包裹重复上报已发货时只提醒一次。重试前先区分供应商限流与号码格式错误。"},{"id":"on-hand","title":"实物量与可售量","text":"可售件数等于实物库存减去所有有效预留。创建待付款订单增加预留，仓库实物量暂时不变。确认收款同时扣减实物量和相同数量的预留。"},{"id":"outbox","title":"事务发件箱","text":"订单与超时事件先在同一本地事务内写入 MySQL 的 outbox 表。数据库提交后由独立发布器发消息，回滚时订单和事件一起消失，避免只有订单没有待投递记录。"},{"id":"owner","title":"订单归属检查","text":"订单详情与取消接口按当前登录会员及订单编号联合查询。即使知道另一位用户的订单号，也不能读取或修改其交易记录。后台代客操作需要单独授权。"},{"id":"pay-dup","title":"支付流水去重","text":"以渠道和外部交易号组成唯一键写入 payment ledger。重复通知若对应同一订单且金额一致则直接确认，避免再次扣货。相同流水关联另一订单时转人工核查。"},{"id":"pay-query","title":"用户支付后仍显示待付款","text":"移动端跳转成功页只表示浏览器返回。先刷新订单详情，若渠道通知延迟，由订单服务主动查单，复用支付通知的金额校验和入账逻辑。"},{"id":"pay-race","title":"付款和关单同时发生","text":"支付回调与超时任务都先锁定同一订单行，再检查最新状态。只有待付款可以变成已支付或已关闭。先完成的事务决定后续分支，后到的处理器必须重新判断。"},{"id":"price","title":"价格快照","text":"订单行保留下单时的商品标题、成交单价和优惠分摊。历史详情从订单快照读取，商品改名或调价不会改写旧单。支付时按快照核对总额。"},{"id":"promo","title":"优惠券占用","text":"核销前先按用户、有效期和使用门槛校验优惠券。提交订单时标记占用，付款后改为已使用。订单关闭后撤销占用，已经过期的券不能再用。"},{"id":"read-replica","title":"下单后查不到详情","text":"主从复制可能落后。刚提交后的首次详情查询使用主库，随后再切回只读副本。不要因为列表暂时没有记录就发起新的结算请求。"},{"id":"refund","title":"已付款订单的退款","text":"发货前已收款订单走独立退款单，记录退款申请号、渠道返回状态与累计已退金额。退款成功后更新售后状态，禁止复用待付款取消接口。"},{"id":"release","title":"取消后归还预留","text":"只有待付款订单可以通过取消流程释放资源。按订单明细中的货号和数量逐行减少预留，保留其他买家的份额。重复取消直接读取关闭状态，不再次释放。"},{"id":"replay","title":"隔离队列与人工重放","text":"发送尝试超过上限后，任务进入隔离区并记录最后错误。修复路由或依赖后，值班人员按 eventId 重放，保留原始业务键，并在审计日志中记录操作人。"},{"id":"req-key","title":"重复下单与请求键","text":"结算按钮每次新意图生成一个 requestKey。服务端按会员和请求键建立唯一索引，相同参数的重试返回原订单号，不会再次冻结库存。键相同但商品或地址不同则返回冲突。"},{"id":"req-race","title":"同键并发写入","text":"若多个事务同时提交相同业务键，只有一个能插入订单。捕获唯一键冲突后先退出失败事务，再使用新读事务核对会员与请求指纹，成功才返回首笔结果。"},{"id":"req-sign","title":"如何判定同一笔结算","text":"计算请求指纹前先合并重复的 SKU 行，再按货号排序。收件地址编号、优惠券编号也参与比较。数组顺序不同不会产生冲突，实付价格由后端重算。"},{"id":"reserve","title":"预留最后一份库存","text":"预留商品使用条件更新，要求可售量大于等于申请数量。受影响行数为零表示抢购失败。所有货号共享一个数据库事务，任一不足时整单回滚。"},{"id":"restock","title":"补货阈值","text":"仓库按货号设置最低可售量，低于阈值时生成采购提醒。预警阈值不改变实物库存，也不等于每笔订单允许购买的最大数量。"},{"id":"return","title":"退货入库","text":"售后退回的包裹先进入待检区。仓库验收合格后增加可售实物量，破损件转入残次品库。仅收到客户的退款申请时不会改变库存。"},{"id":"rounding","title":"优惠尾差处理","text":"订单优惠以分为单位按行金额占比向下取整，剩余零头依次补给小数余数较大的商品行，同余数按行号排序。每行分摊总和必须等于整单优惠。"},{"id":"search","title":"搜索索引刷新","text":"商品写入主库后，异步更新 Elasticsearch 索引。修改标题但检索结果仍显示旧内容时，比较索引版本和数据库版本，必要时按商品编号重建对应文档。"},{"id":"ship-split","title":"拆包发货","text":"跨仓商品按仓库拆成多个包裹，每个包裹有独立的物流单号。买家可以在同一订单下查看不同承运商的轨迹，全部包裹签收后才能完成整单。"},{"id":"sweep","title":"扫描过期待付款订单","text":"定时任务按过期时间和订单号游标分批寻找仍待付款的订单，补偿延时消息丢失。每单单独执行关闭流程，失败时记录原因，下一轮继续检查。"},{"id":"timeout","title":"付款有效期","text":"待付款订单从服务端创建时间起保留十五分钟，在创建事务中固定付款截止时间。客户端倒计时用于展示，修改手机时间不会延长支付期限。"},{"id":"trace","title":"跨服务日志关联","text":"网关分配 traceId 并传入订单、库存与支付服务。排查一笔请求经过哪些实例时按调用链编号搜索结构化日志。异步消息额外保存原请求编号。"}],"queries":[{"id":"q01","text":"重复下单的请求键如何生效？","slice":"中文直问","qrels":{"req-key":3,"req-race":1}},{"id":"q02","text":"如何计算可售库存？","slice":"中文直问","qrels":{"on-hand":3}},{"id":"q03","text":"优惠分摊的尾差怎么处理？","slice":"中文直问","qrels":{"rounding":3}},{"id":"q04","text":"支付回调要核对哪些字段？","slice":"中文直问","qrels":{"callback":3}},{"id":"q05","text":"关单后出现异常到账该怎么办？","slice":"中文直问","qrels":{"late-pay":3}},{"id":"q06","text":"如何扫描已经过期的待付款订单？","slice":"中文直问","qrels":{"sweep":3}},{"id":"q07","text":"消费者应该在什么时候确认消息？","slice":"中文直问","qrels":{"ack":3}},{"id":"q08","text":"跨仓商品的物流单号在哪里看？","slice":"中文直问","qrels":{"ship-split":3}},{"id":"q09","text":"如何判断订单属于当前用户？","slice":"中文直问","qrels":{"owner":3}},{"id":"q10","text":"订单导出日期的结束边界如何计算？","slice":"中文直问","qrels":{"export":3}},{"id":"q11","text":"退款申请会马上增加库存吗？","slice":"中文直问","qrels":{"return":3}},{"id":"q12","text":"延时消息提前到达该如何处置？","slice":"中文直问","qrels":{"early":3}},{"id":"q13","text":"我连点了两下购买，怎么让第二次拿到之前那个编号？","slice":"口语改写","qrels":{"req-key":3,"req-race":2}},{"id":"q14","text":"购物袋里别的东西也会被一起删掉吗？","slice":"口语改写","qrels":{"cart":3}},{"id":"q15","text":"明明还没拿走货，为什么别人能买的数量少了？","slice":"口语改写","qrels":{"on-hand":3,"reserve":1}},{"id":"q16","text":"还剩一件，八个人同时抢怎么保证只有一人拿到？","slice":"口语改写","qrels":{"reserve":3}},{"id":"q17","text":"钱都扣了，页面还一直让我去付，怎么核实？","slice":"口语改写","qrels":{"pay-query":3}},{"id":"q18","text":"买完以后商家换了名字，我的旧账单上会跟着变吗？","slice":"口语改写","qrels":{"price":3}},{"id":"q19","text":"我搬家了，改一下常用收货信息，昨天买的东西会寄到新家吗？","slice":"口语改写","qrels":{"address":3}},{"id":"q20","text":"把手机往回拨一小时能多留一会儿吗？","slice":"口语改写","qrels":{"timeout":3}},{"id":"q21","text":"一笔买卖怎么收到了两个快递？","slice":"口语改写","qrels":{"ship-split":3}},{"id":"q22","text":"服务刚落库就挂了，谁来把那条提醒发出去？","slice":"口语改写","qrels":{"outbox":3,"lease":1}},{"id":"q23","text":"买完立刻点进去是空的，稍等一下又能看到了，为什么？","slice":"口语改写","qrels":{"read-replica":3}},{"id":"q24","text":"隔壁同事能下载表格，我这边怎么连按钮都没有？","slice":"口语改写","qrels":{"admin":3}},{"id":"q25","text":"requestKey 一样但换了地址，还算同一个请求吗？","slice":"中英混合","qrels":{"req-key":3,"req-sign":2}},{"id":"q26","text":"SKU 顺序不同怎么避免 deadlock？","slice":"中英混合","qrels":{"lock-order":3}},{"id":"q27","text":"MySQL 里 outbox 写入要跟哪一步原子提交？","slice":"中英混合","qrels":{"outbox":3}},{"id":"q28","text":"RabbitMQ publisher confirm 一直超时怎么重试？","slice":"中英混合","qrels":{"confirm":3}},{"id":"q29","text":"什么时候给 broker 发 ACK 才不丢业务处理？","slice":"中英混合","qrels":{"ack":3}},{"id":"q30","text":"如何用 eventId 再跑一次失败的任务？","slice":"中英混合","qrels":{"replay":3}},{"id":"q31","text":"过期 workerId 持有的任务怎么被其他实例接管？","slice":"中英混合","qrels":{"lease":3}},{"id":"q32","text":"expireAt 还没到就收到了消息，该关吗？","slice":"中英混合","qrels":{"early":3}},{"id":"q33","text":"Elasticsearch 商品标题落后于数据库怎么修？","slice":"中英混合","qrels":{"search":3}},{"id":"q34","text":"Bearer token 到期后 API 给什么状态码？","slice":"中英混合","qrels":{"auth":3}},{"id":"q35","text":"如何通过 traceId 串起支付和库存日志？","slice":"中英混合","qrels":{"trace":3}},{"id":"q36","text":"支付流水进 REVIEW 后能直接把订单改回来吗？","slice":"中英混合","qrels":{"late-pay":3}},{"id":"q37","text":"Can I reuse an idempotency key with a different shopping basket?","slice":"英文跨语","qrels":{"req-key":3,"req-sign":2}},{"id":"q38","text":"When should a delivery be acknowledged after processing a message?","slice":"英文跨语","qrels":{"ack":3}},{"id":"q39","text":"How do two shoppers avoid buying the last item at the same time?","slice":"英文跨语","qrels":{"reserve":3}},{"id":"q40","text":"Why is a successful charge still shown as unpaid?","slice":"英文跨语","qrels":{"pay-query":3}},{"id":"q41","text":"How are leftover cents assigned when splitting a discount?","slice":"英文跨语","qrels":{"rounding":3}},{"id":"q42","text":"What happens if a successful payment arrives after cancellation?","slice":"英文跨语","qrels":{"late-pay":3}},{"id":"q43","text":"How does a crashed publisher give up its batch of work?","slice":"英文跨语","qrels":{"lease":3}},{"id":"q44","text":"Can I update my address book to redirect an existing shipment?","slice":"英文跨语","qrels":{"address":3}},{"id":"q45","text":"Which timestamp should trigger an alert for a growing backlog?","slice":"英文跨语","qrels":{"lag":3}},{"id":"q46","text":"Where can I find the tracking numbers for a split shipment?","slice":"英文跨语","qrels":{"ship-split":3}},{"id":"q47","text":"Why does a newly placed order briefly disappear from the order list?","slice":"英文跨语","qrels":{"read-replica":3}},{"id":"q48","text":"Do damaged returns become available for sale immediately?","slice":"英文跨语","qrels":{"return":3}},{"id":"q49","text":"支付和超时任务同时抢一张单时谁赢，关掉后又收到钱怎么办？","slice":"多证据","qrels":{"pay-race":3,"late-pay":3}},{"id":"q50","text":"重复支付通知如何避免多扣实物量，第一次确认时数量怎么变化？","slice":"多证据","qrels":{"pay-dup":3,"on-hand":3}},{"id":"q51","text":"优惠券在取消时还给我吗，商品占用也一起解除吗？","slice":"多证据","qrels":{"promo":3,"release":3}},{"id":"q52","text":"消息发布失败如何重试，超过次数以后人工怎么介入？","slice":"多证据","qrels":{"confirm":3,"replay":3}},{"id":"q53","text":"如果消息代理没收到事件和消费者没收到关单提醒，分别怎么补救？","slice":"多证据","qrels":{"outbox":2,"confirm":3,"sweep":3}},{"id":"q54","text":"相同请求的商品行乱序时怎样比较，多笔并发只有一个写入靠什么？","slice":"多证据","qrels":{"req-sign":3,"req-race":3,"req-key":2}},{"id":"q55","text":"用户入口怎么确认身份，知道别人的单号能不能替他取消？","slice":"多证据","qrels":{"auth":3,"owner":3}},{"id":"q56","text":"商品改名后搜索列表和订单历史都显示旧名，原因相同吗？","slice":"多证据","qrels":{"price":3,"search":3}},{"id":"q57","text":"首页库存是从哪里来的，提交订单时如何防止超售？","slice":"多证据","qrels":{"cache":3,"reserve":3,"on-hand":1}},{"id":"q58","text":"一笔订单多个货号怎样减少互锁，某个缺货能否只买剩下的？","slice":"多证据","qrels":{"lock-order":3,"reserve":3}},{"id":"q59","text":"消费者提交后崩溃会不会执行两次，怎么追溯最初的请求？","slice":"多证据","qrels":{"ack":3,"trace":3}},{"id":"q60","text":"付款截止由谁决定，定时检查比约定时间早还能关闭订单吗？","slice":"多证据","qrels":{"timeout":3,"early":3}}],"results":{"unigram":{"mean":{"ndcg":0.5667987311687536,"recall":0.65,"mrr":0.5741666666666667,"hit":0.7166666666666667},"by_slice":{"中文直问":{"ndcg":0.9279335326712647,"recall":1.0,"mrr":0.9027777777777778,"hit":1.0},"中英混合":{"ndcg":0.8442441461309548,"recall":0.9166666666666666,"mrr":0.8194444444444445,"hit":0.9166666666666666},"口语改写":{"ndcg":0.406180099064918,"recall":0.625,"mrr":0.35694444444444445,"hit":0.6666666666666666},"多证据":{"ndcg":0.6556358779766304,"recall":0.7083333333333334,"mrr":0.7916666666666666,"hit":1.0},"英文跨语":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0}},"scores":{"q01":{"ndcg":0.6352023920551748,"recall":1.0,"mrr":0.5,"hit":1.0},"q02":{"ndcg":0.5,"recall":1.0,"mrr":0.3333333333333333,"hit":1.0},"q03":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q04":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q05":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q06":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q07":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q08":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q09":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q10":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q11":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q12":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q13":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q14":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q15":{"ndcg":0.05069536999124979,"recall":0.5,"mrr":0.2,"hit":1.0},"q16":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q17":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q18":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q19":{"ndcg":0.5,"recall":1.0,"mrr":0.3333333333333333,"hit":1.0},"q20":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q21":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q22":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q23":{"ndcg":0.43067655807339306,"recall":1.0,"mrr":0.25,"hit":1.0},"q24":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q25":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q26":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q27":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q28":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q29":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q30":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q31":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q32":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q33":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q34":{"ndcg":0.5,"recall":1.0,"mrr":0.3333333333333333,"hit":1.0},"q35":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q36":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q37":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q38":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q39":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q40":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q41":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q42":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q43":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q44":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q45":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q46":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q47":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q48":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q49":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q50":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q51":{"ndcg":0.6240505200038379,"recall":1.0,"mrr":0.5,"hit":1.0},"q52":{"ndcg":0.38685280723454163,"recall":0.5,"mrr":0.5,"hit":1.0},"q53":{"ndcg":0.3561921545206529,"recall":0.6666666666666666,"mrr":0.5,"hit":1.0},"q54":{"ndcg":0.9838988741111756,"recall":1.0,"mrr":1.0,"hit":1.0},"q55":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q56":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q57":{"ndcg":0.37062100517025215,"recall":0.3333333333333333,"mrr":0.5,"hit":1.0},"q58":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q59":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q60":{"ndcg":0.6934264036172708,"recall":1.0,"mrr":0.5,"hit":1.0}},"rankings":{"q01":["req-sign","req-key","read-replica","req-race","notify","pay-dup","trace","address","replay","cart"],"q02":["req-sign","return","on-hand","restock","reserve","cache","late-pay","refund","read-replica","req-key"],"q03":["rounding","price","promo","pay-race","req-sign","hold","early","late-pay","admin","ack"],"q04":["callback","trace","price","pay-race","pay-dup","hold","pay-query","admin","req-race","search"],"q05":["late-pay","ack","admin","pay-race","lease","trace","pay-query","callback","early","hold"],"q06":["sweep","promo","refund","req-sign","pay-race","timeout","late-pay","early","release","trace"],"q07":["ack","pay-dup","confirm","outbox","early","on-hand","sweep","lag","trace","export"],"q08":["ship-split","trace","return","on-hand","restock","export","price","cart","search","cache"],"q09":["owner","req-sign","ack","promo","pay-race","timeout","cache","pay-query","reserve","refund"],"q10":["export","req-sign","admin","trace","cache","timeout","req-key","lease","replay","cart"],"q11":["return","on-hand","refund","cache","late-pay","reserve","req-key","confirm","lock-order","trace"],"q12":["early","ack","req-sign","sweep","outbox","restock","cache","late-pay","pay-race","lag"],"q13":["lock-order","address","ship-split","restock","cart","confirm","lease","notify","req-key","req-sign"],"q14":["cart","restock","lock-order","req-sign","owner","return","outbox","timeout","on-hand","reserve"],"q15":["release","restock","lock-order","read-replica","reserve","hold","admin","ship-split","address","refund"],"q16":["address","reserve","outbox","req-race","early","release","pay-race","lock-order","lease","ship-split"],"q17":["pay-dup","on-hand","release","hold","late-pay","pay-race","cache","callback","pay-query","notify"],"q18":["ship-split","price","release","pay-race","cache","callback","late-pay","restock","search","return"],"q19":["ship-split","auth","address","return","release","cart","early","ack","restock","callback"],"q20":["ack","timeout","confirm","req-race","lease","hold","reserve","lock-order","req-key","ship-split"],"q21":["ship-split","address","req-race","restock","callback","req-sign","price","lock-order","return","early"],"q22":["read-replica","notify","ack","admin","restock","req-race","lease","confirm","outbox","trace"],"q23":["ship-split","cart","address","read-replica","lock-order","export","callback","pay-race","lag","rounding"],"q24":["outbox","read-replica","export","pay-race","confirm","req-key","req-race","ship-split","replay","lock-order"],"q25":["req-key","req-sign","address","req-race","lock-order","reserve","trace","read-replica","ship-split","late-pay"],"q26":["lock-order","req-sign","export","pay-dup","ack","outbox","rounding","confirm","req-key","ship-split"],"q27":["outbox","trace","req-race","search","pay-dup","read-replica","callback","owner","address","ack"],"q28":["confirm","pay-dup","replay","notify","pay-race","req-key","lock-order","cart","outbox","early"],"q29":["ack","req-race","rounding","pay-race","early","confirm","notify","late-pay","sweep","replay"],"q30":["req-sign","reserve","req-race","sweep","cart","lag","replay","lock-order","notify","pay-race"],"q31":["lease","release","trace","sweep","early","promo","lag","on-hand","timeout","pay-race"],"q32":["early","read-replica","release","outbox","trace","sweep","ack","return","callback","late-pay"],"q33":["search","reserve","cache","price","rounding","read-replica","ship-split","restock","req-key","on-hand"],"q34":["refund","pay-race","auth","release","lease","ack","notify","rounding","promo","early"],"q35":["trace","callback","req-sign","pay-query","replay","timeout","pay-dup","cache","pay-race","release"],"q36":["pay-dup","late-pay","hold","release","pay-race","early","pay-query","callback","return","confirm"],"q37":[],"q38":[],"q39":[],"q40":[],"q41":[],"q42":["pay-dup"],"q43":["confirm"],"q44":[],"q45":[],"q46":[],"q47":[],"q48":[],"q49":["pay-race","callback","pay-dup","lease","sweep","outbox","reserve","trace","address","pay-query"],"q50":["pay-dup","on-hand","ack","req-sign","confirm","callback","notify","lock-order","pay-query","cart"],"q51":["rounding","promo","price","req-sign","release","owner","outbox","cache","cart","ship-split"],"q52":["lag","replay","outbox","lease","cart","pay-dup","sweep","req-sign","release","confirm"],"q53":["ack","outbox","lag","early","sweep","admin","pay-race","restock","rounding","trace"],"q54":["req-race","req-sign","lock-order","req-key","rounding","ship-split","search","reserve","outbox","trace"],"q55":["owner","pay-dup","release","callback","refund","pay-query","auth","ack","admin","promo"],"q56":["search","price","req-key","pay-query","read-replica","trace","reserve","hold","sweep","pay-race"],"q57":["read-replica","cache","restock","early","outbox","trace","on-hand","return","req-sign","hold"],"q58":["lock-order","ship-split","release","req-race","cart","restock","rounding","pay-race","req-key","ack"],"q59":["ack","read-replica","req-key","req-race","req-sign","reserve","release","return","sweep","trace"],"q60":["pay-race","early","timeout","sweep","late-pay","release","promo","hold","refund","req-sign"]}},"bm25":{"mean":{"ndcg":0.5532096125690804,"recall":0.6361111111111111,"mrr":0.5658333333333334,"hit":0.7},"by_slice":{"中文直问":{"ndcg":0.9363014334084788,"recall":1.0,"mrr":0.9166666666666666,"hit":1.0},"中英混合":{"ndcg":0.7609108127976215,"recall":0.8333333333333334,"mrr":0.7361111111111112,"hit":0.8333333333333334},"口语改写":{"ndcg":0.4108713196380645,"recall":0.6666666666666666,"mrr":0.3361111111111111,"hit":0.6666666666666666},"多证据":{"ndcg":0.6579644970012369,"recall":0.6805555555555555,"mrr":0.8402777777777778,"hit":1.0},"英文跨语":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0}},"scores":{"q01":{"ndcg":0.9737576937588317,"recall":1.0,"mrr":1.0,"hit":1.0},"q02":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q03":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q04":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q05":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q06":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q07":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q08":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q09":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q10":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q11":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q12":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q13":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q14":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q15":{"ndcg":0.4203904051325312,"recall":1.0,"mrr":0.3333333333333333,"hit":1.0},"q16":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q17":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q18":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q19":{"ndcg":0.43067655807339306,"recall":1.0,"mrr":0.25,"hit":1.0},"q20":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q21":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q22":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q23":{"ndcg":0.43067655807339306,"recall":1.0,"mrr":0.25,"hit":1.0},"q24":{"ndcg":0.38685280723454163,"recall":1.0,"mrr":0.2,"hit":1.0},"q25":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q26":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q27":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q28":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q29":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q30":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q31":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q32":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q33":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q34":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q35":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q36":{"ndcg":0.5,"recall":1.0,"mrr":0.3333333333333333,"hit":1.0},"q37":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q38":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q39":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q40":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q41":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q42":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q43":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q44":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q45":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q46":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q47":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q48":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q49":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q50":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q51":{"ndcg":0.8503449055347546,"recall":1.0,"mrr":1.0,"hit":1.0},"q52":{"ndcg":0.38685280723454163,"recall":0.5,"mrr":0.5,"hit":1.0},"q53":{"ndcg":0.11613045631714865,"recall":0.3333333333333333,"mrr":0.3333333333333333,"hit":1.0},"q54":{"ndcg":0.9594535145926796,"recall":1.0,"mrr":1.0,"hit":1.0},"q55":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q56":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q57":{"ndcg":0.2529881939358365,"recall":0.3333333333333333,"mrr":0.25,"hit":1.0},"q58":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q59":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q60":{"ndcg":0.8772153153380492,"recall":1.0,"mrr":1.0,"hit":1.0}},"rankings":{"q01":["req-key","req-sign","read-replica","req-race","notify","trace","cart","refund","pay-dup","address"],"q02":["req-sign","on-hand","return","restock","reserve","cache","export","lock-order","late-pay","req-key"],"q03":["rounding","price","promo","pay-race","req-sign","early","late-pay","ack","hold","admin"],"q04":["callback","trace","pay-race","price","hold","pay-dup","pay-query","req-race","timeout","admin"],"q05":["late-pay","ack","admin","pay-race","early","read-replica","address","lease","trace","pay-query"],"q06":["sweep","promo","refund","timeout","early","pay-race","release","req-sign","hold","late-pay"],"q07":["ack","confirm","pay-dup","outbox","early","on-hand","sweep","trace","lag","export"],"q08":["ship-split","req-key","price","export","search","trace","cache","return","rounding","on-hand"],"q09":["req-sign","owner","ack","promo","pay-race","cache","pay-query","timeout","cart","refund"],"q10":["export","req-sign","admin","read-replica","promo","early","trace","timeout","cache","req-key"],"q11":["return","refund","on-hand","late-pay","reserve","cache","req-key","lock-order","lease","trace"],"q12":["early","sweep","ack","req-sign","outbox","trace","lag","cache","restock","late-pay"],"q13":["lock-order","restock","address","ship-split","req-sign","notify","ack","cart","callback","owner"],"q14":["cart","lock-order","restock","outbox","req-sign","owner","return","timeout","on-hand","admin"],"q15":["release","restock","reserve","lock-order","on-hand","read-replica","cart","hold","admin","ship-split"],"q16":["req-race","address","pay-race","outbox","release","reserve","lock-order","early","on-hand","lease"],"q17":["pay-dup","late-pay","cache","on-hand","release","hold","pay-race","callback","pay-query","notify"],"q18":["ship-split","price","release","pay-race","cache","callback","late-pay","restock","search","return"],"q19":["ship-split","restock","auth","address","return","release","cart","ack","early","callback"],"q20":["timeout","ack","confirm","req-race","lease","hold","reserve","lock-order","req-key","ship-split"],"q21":["callback","ship-split","address","req-sign","return","trace","req-race","restock","price","lock-order"],"q22":["read-replica","notify","restock","ack","admin","trace","early","req-race","lease","confirm"],"q23":["ship-split","cart","address","read-replica","lock-order","export","callback","pay-race","lag","rounding"],"q24":["outbox","read-replica","req-key","export","admin","pay-race","confirm","req-race","ship-split","replay"],"q25":["req-key","req-sign","address","req-race","reserve","trace","lock-order","read-replica","ship-split","outbox"],"q26":["req-sign","lock-order","export","pay-dup","ack","outbox","req-key","ship-split","rounding","confirm"],"q27":["outbox","req-race","trace","search","pay-dup","read-replica","ack","late-pay","promo","callback"],"q28":["confirm","notify","pay-race","outbox","lock-order","cart","req-key","replay","pay-dup","early"],"q29":["ack","req-race","rounding","pay-race","early","notify","late-pay","replay","confirm","sweep"],"q30":["req-sign","sweep","reserve","req-race","notify","cart","confirm","lag","replay","lock-order"],"q31":["lease","release","sweep","trace","early","promo","confirm","pay-race","replay","auth"],"q32":["early","outbox","read-replica","trace","return","release","callback","sweep","ack","lag"],"q33":["search","cache","price","reserve","read-replica","lease","outbox","rounding","ship-split","req-key"],"q34":["refund","pay-race","lease","release","ack","auth","notify","rounding","promo","early"],"q35":["trace","req-sign","callback","pay-query","replay","timeout","release","pay-race","pay-dup","address"],"q36":["pay-dup","hold","late-pay","early","release","callback","address","pay-query","pay-race","price"],"q37":[],"q38":[],"q39":[],"q40":[],"q41":[],"q42":["pay-dup"],"q43":["confirm"],"q44":[],"q45":[],"q46":[],"q47":[],"q48":[],"q49":["pay-race","callback","sweep","pay-dup","req-race","outbox","lease","trace","price","pay-query"],"q50":["on-hand","pay-dup","ack","callback","req-sign","pay-query","confirm","notify","restock","return"],"q51":["promo","rounding","price","req-sign","release","outbox","owner","cache","ship-split","reserve"],"q52":["lag","replay","outbox","cart","lease","sweep","req-sign","pay-dup","confirm","early"],"q53":["ack","lag","outbox","early","admin","sweep","pay-race","restock","notify","trace"],"q54":["req-race","req-key","req-sign","rounding","search","lock-order","reserve","outbox","ship-split","price"],"q55":["owner","release","callback","pay-dup","refund","auth","pay-query","ack","promo","cart"],"q56":["price","search","req-key","sweep","pay-query","trace","read-replica","hold","reserve","cache"],"q57":["promo","read-replica","outbox","cache","req-sign","restock","price","trace","on-hand","req-race"],"q58":["lock-order","release","ship-split","restock","req-race","hold","req-sign","cart","trace","reserve"],"q59":["ack","read-replica","req-key","req-race","req-sign","outbox","trace","sweep","return","reserve"],"q60":["early","pay-race","sweep","timeout","late-pay","release","promo","refund","hold","pay-query"]}},"e5":{"mean":{"ndcg":0.7842520748605968,"recall":0.9027777777777778,"mrr":0.7733333333333333,"hit":0.9666666666666667},"by_slice":{"中文直问":{"ndcg":0.9623540971903678,"recall":0.9583333333333334,"mrr":0.9583333333333334,"hit":1.0},"中英混合":{"ndcg":0.9692441461309548,"recall":1.0,"mrr":0.9583333333333334,"hit":1.0},"口语改写":{"ndcg":0.5852041089378458,"recall":0.875,"mrr":0.5236111111111111,"hit":0.9166666666666666},"多证据":{"ndcg":0.7314674330802063,"recall":0.7638888888888888,"mrr":0.8402777777777778,"hit":1.0},"英文跨语":{"ndcg":0.6729905889636094,"recall":0.9166666666666666,"mrr":0.5861111111111111,"hit":0.9166666666666666}},"scores":{"q01":{"ndcg":0.9173194127129571,"recall":0.5,"mrr":1.0,"hit":1.0},"q02":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q03":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q04":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q05":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q06":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q07":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q08":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q09":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q10":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q11":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q12":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q13":{"ndcg":0.1305055576691351,"recall":0.5,"mrr":0.2,"hit":1.0},"q14":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q15":{"ndcg":0.4375481772257914,"recall":1.0,"mrr":0.5,"hit":1.0},"q16":{"ndcg":0.5,"recall":1.0,"mrr":0.3333333333333333,"hit":1.0},"q17":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q18":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q19":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q20":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q21":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q22":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q23":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q24":{"ndcg":0.43067655807339306,"recall":1.0,"mrr":0.25,"hit":1.0},"q25":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q26":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q27":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q28":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q29":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q30":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q31":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q32":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q33":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q34":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q35":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q36":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q37":{"ndcg":0.6653152460429406,"recall":1.0,"mrr":0.5,"hit":1.0},"q38":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q39":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q40":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q41":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q42":{"ndcg":0.38685280723454163,"recall":1.0,"mrr":0.2,"hit":1.0},"q43":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q44":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q45":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q46":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q47":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q48":{"ndcg":0.5,"recall":1.0,"mrr":0.3333333333333333,"hit":1.0},"q49":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q50":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q51":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q52":{"ndcg":0.8772153153380492,"recall":1.0,"mrr":1.0,"hit":1.0},"q53":{"ndcg":0.2709710647400135,"recall":0.3333333333333333,"mrr":0.3333333333333333,"hit":1.0},"q54":{"ndcg":0.9129425246483648,"recall":1.0,"mrr":1.0,"hit":1.0},"q55":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q56":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q57":{"ndcg":0.2529881939358365,"recall":0.3333333333333333,"mrr":0.25,"hit":1.0},"q58":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q59":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q60":{"ndcg":0.6240505200038379,"recall":1.0,"mrr":0.5,"hit":1.0}},"rankings":{"q01":["req-key","read-replica","notify","address","pay-dup","req-race","refund","cart","owner","price"],"q02":["on-hand","return","restock","reserve","rounding","req-sign","cache","ship-split","late-pay","hold"],"q03":["rounding","req-sign","cart","on-hand","price","promo","lock-order","read-replica","ack","sweep"],"q04":["pay-race","callback","hold","req-sign","price","release","pay-dup","pay-query","read-replica","refund"],"q05":["late-pay","pay-race","early","read-replica","ack","sweep","admin","pay-query","release","owner"],"q06":["sweep","timeout","early","pay-query","release","pay-race","refund","late-pay","pay-dup","read-replica"],"q07":["ack","early","promo","confirm","timeout","pay-query","owner","sweep","lag","callback"],"q08":["ship-split","read-replica","lock-order","return","req-sign","req-key","price","trace","reserve","owner"],"q09":["owner","pay-query","early","late-pay","outbox","ack","promo","refund","sweep","pay-race"],"q10":["export","timeout","late-pay","release","outbox","early","promo","sweep","restock","rounding"],"q11":["return","refund","address","on-hand","reserve","late-pay","read-replica","cache","restock","release"],"q12":["early","sweep","confirm","lag","lease","ack","release","promo","hold","outbox"],"q13":["req-sign","lock-order","owner","read-replica","req-race","ack","notify","cart","release","pay-dup"],"q14":["cart","cache","return","release","reserve","req-key","lock-order","refund","on-hand","late-pay"],"q15":["restock","reserve","release","notify","on-hand","read-replica","owner","cart","ship-split","return"],"q16":["req-race","notify","reserve","lock-order","pay-race","ship-split","lease","cart","req-sign","release"],"q17":["pay-query","late-pay","owner","auth","read-replica","pay-dup","promo","refund","req-sign","sweep"],"q18":["address","price","owner","read-replica","late-pay","cart","refund","return","reserve","release"],"q19":["return","address","read-replica","price","cache","search","notify","refund","reserve","ship-split"],"q20":["read-replica","timeout","early","release","cart","notify","pay-query","confirm","export","lease"],"q21":["ship-split","req-sign","notify","lock-order","address","pay-dup","callback","return","price","outbox"],"q22":["read-replica","ack","pay-query","owner","admin","notify","return","replay","confirm","promo"],"q23":["pay-race","read-replica","early","pay-query","release","cache","ack","reserve","owner","cart"],"q24":["read-replica","owner","address","admin","lease","auth","pay-query","cart","req-race","req-key"],"q25":["req-key","req-sign","read-replica","req-race","confirm","address","notify","cart","search","owner"],"q26":["lock-order","req-sign","release","on-hand","read-replica","reserve","owner","cart","req-key","hold"],"q27":["outbox","req-race","read-replica","address","pay-race","lease","pay-dup","export","early","owner"],"q28":["confirm","ack","outbox","replay","lag","sweep","lease","cache","pay-race","early"],"q29":["ack","replay","owner","confirm","sweep","lease","late-pay","read-replica","notify","early"],"q30":["confirm","replay","sweep","notify","pay-race","ack","lease","trace","req-key","req-race"],"q31":["lease","sweep","pay-race","early","replay","owner","confirm","read-replica","trace","auth"],"q32":["early","confirm","auth","ack","pay-race","pay-query","late-pay","sweep","lag","notify"],"q33":["search","cache","read-replica","price","notify","req-sign","restock","export","trace","req-key"],"q34":["auth","owner","early","read-replica","lease","sweep","release","ack","pay-query","promo"],"q35":["trace","lease","pay-race","pay-dup","replay","cache","on-hand","pay-query","address","sweep"],"q36":["late-pay","pay-query","refund","pay-dup","release","price","owner","pay-race","sweep","address"],"q37":["lock-order","req-key","req-sign","read-replica","req-race","on-hand","cache","outbox","pay-dup","trace"],"q38":["early","ack","lag","confirm","pay-query","read-replica","notify","sweep","address","cache"],"q39":["cache","pay-race","lock-order","req-key","req-sign","ship-split","release","address","owner","cart"],"q40":["pay-query","callback","pay-dup","req-sign","late-pay","timeout","price","pay-race","read-replica","promo"],"q41":["rounding","req-sign","pay-dup","on-hand","return","lock-order","req-key","release","pay-race","address"],"q42":["pay-query","release","ack","sweep","late-pay","early","callback","promo","refund","read-replica"],"q43":["confirm","lease","read-replica","release","sweep","lag","cache","ship-split","lock-order","cart"],"q44":["address","late-pay","search","cache","read-replica","on-hand","req-sign","early","return","confirm"],"q45":["confirm","lag","early","sweep","replay","notify","lease","ack","cache","trace"],"q46":["trace","ship-split","req-sign","on-hand","pay-dup","address","hold","owner","return","late-pay"],"q47":["read-replica","release","cache","address","cart","hold","price","reserve","notify","early"],"q48":["price","promo","return","req-sign","read-replica","cache","cart","release","sweep","pay-query"],"q49":["pay-race","sweep","pay-dup","req-sign","lease","lock-order","late-pay","outbox","early","pay-query"],"q50":["on-hand","pay-dup","release","notify","req-sign","pay-query","pay-race","price","callback","lock-order"],"q51":["promo","release","cache","cart","refund","rounding","owner","req-sign","req-key","ship-split"],"q52":["replay","lag","ack","confirm","sweep","lease","notify","req-race","pay-query","owner"],"q53":["ack","early","confirm","lag","notify","sweep","pay-race","outbox","auth","pay-query"],"q54":["req-race","lock-order","req-sign","req-key","read-replica","trace","notify","cart","pay-race","outbox"],"q55":["owner","auth","promo","read-replica","req-race","pay-query","replay","admin","cart","refund"],"q56":["price","search","owner","read-replica","address","req-sign","req-key","cache","export","notify"],"q57":["outbox","address","restock","cache","late-pay","return","req-key","export","read-replica","refund"],"q58":["lock-order","release","pay-dup","notify","hold","restock","ship-split","reserve","rounding","owner"],"q59":["ack","req-race","read-replica","req-sign","pay-query","pay-race","lock-order","req-key","lease","confirm"],"q60":["sweep","early","pay-race","ack","timeout","owner","release","late-pay","price","refund"]}},"rrf":{"mean":{"ndcg":0.7966063649966058,"recall":0.8916666666666667,"mrr":0.788888888888889,"hit":0.9333333333333333},"by_slice":{"中文直问":{"ndcg":0.9978131411465693,"recall":1.0,"mrr":1.0,"hit":1.0},"中英混合":{"ndcg":0.9525563798394495,"recall":1.0,"mrr":0.9375,"hit":1.0},"口语改写":{"ndcg":0.6435375241381517,"recall":0.8333333333333334,"mrr":0.5833333333333334,"hit":0.8333333333333334},"多证据":{"ndcg":0.748371924831461,"recall":0.7916666666666666,"mrr":0.8541666666666666,"hit":1.0},"英文跨语":{"ndcg":0.6407528550273975,"recall":0.8333333333333334,"mrr":0.5694444444444444,"hit":0.8333333333333334}},"scores":{"q01":{"ndcg":0.9737576937588317,"recall":1.0,"mrr":1.0,"hit":1.0},"q02":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q03":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q04":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q05":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q06":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q07":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q08":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q09":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q10":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q11":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q12":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q13":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q14":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q15":{"ndcg":0.4605907825149054,"recall":1.0,"mrr":0.3333333333333333,"hit":1.0},"q16":{"ndcg":0.5,"recall":1.0,"mrr":0.3333333333333333,"hit":1.0},"q17":{"ndcg":0.5,"recall":1.0,"mrr":0.3333333333333333,"hit":1.0},"q18":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q19":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q20":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q21":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q22":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q23":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q24":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q25":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q26":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q27":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q28":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q29":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q30":{"ndcg":0.43067655807339306,"recall":1.0,"mrr":0.25,"hit":1.0},"q31":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q32":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q33":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q34":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q35":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q36":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q37":{"ndcg":0.6653152460429406,"recall":1.0,"mrr":0.5,"hit":1.0},"q38":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q39":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q40":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q41":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q42":{"ndcg":0.0,"recall":0.0,"mrr":0.0,"hit":0.0},"q43":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q44":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q45":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q46":{"ndcg":0.6309297535714575,"recall":1.0,"mrr":0.5,"hit":1.0},"q47":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q48":{"ndcg":0.5,"recall":1.0,"mrr":0.3333333333333333,"hit":1.0},"q49":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q50":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q51":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q52":{"ndcg":0.6240505200038379,"recall":1.0,"mrr":0.5,"hit":1.0},"q53":{"ndcg":0.3096811645763381,"recall":0.6666666666666666,"mrr":0.25,"hit":1.0},"q54":{"ndcg":0.9594535145926796,"recall":1.0,"mrr":1.0,"hit":1.0},"q55":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q56":{"ndcg":1.0,"recall":1.0,"mrr":1.0,"hit":1.0},"q57":{"ndcg":0.37062100517025215,"recall":0.3333333333333333,"mrr":0.5,"hit":1.0},"q58":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q59":{"ndcg":0.6131471927654584,"recall":0.5,"mrr":1.0,"hit":1.0},"q60":{"ndcg":0.8772153153380492,"recall":1.0,"mrr":1.0,"hit":1.0}},"rankings":{"q01":["req-key","read-replica","notify","req-race","address","pay-dup","cart","refund","req-sign","trace"],"q02":["on-hand","return","req-sign","restock","reserve","cache","late-pay","rounding","export","lock-order"],"q03":["rounding","price","req-sign","promo","ack","cart","on-hand","pay-race","early","late-pay"],"q04":["callback","pay-race","hold","price","pay-dup","pay-query","trace","req-sign","release","req-race"],"q05":["late-pay","pay-race","ack","early","admin","read-replica","pay-query","sweep","address","lease"],"q06":["sweep","timeout","early","refund","release","pay-race","late-pay","promo","pay-query","req-sign"],"q07":["ack","confirm","early","sweep","lag","pay-dup","promo","outbox","timeout","on-hand"],"q08":["ship-split","req-key","price","return","trace","read-replica","lock-order","export","req-sign","search"],"q09":["owner","pay-query","ack","promo","pay-race","refund","req-sign","early","late-pay","outbox"],"q10":["export","timeout","promo","early","req-sign","admin","late-pay","read-replica","release","outbox"],"q11":["return","refund","on-hand","late-pay","reserve","cache","address","read-replica","req-key","lock-order"],"q12":["early","sweep","ack","lag","outbox","confirm","req-sign","lease","trace","release"],"q13":["lock-order","req-sign","owner","ack","notify","cart","restock","address","read-replica","ship-split"],"q14":["cart","lock-order","return","on-hand","cache","restock","outbox","release","req-sign","reserve"],"q15":["restock","release","reserve","on-hand","read-replica","cart","ship-split","lock-order","notify","owner"],"q16":["req-race","pay-race","reserve","lock-order","release","lease","address","notify","outbox","ship-split"],"q17":["late-pay","pay-dup","pay-query","cache","owner","auth","on-hand","read-replica","release","hold"],"q18":["price","late-pay","release","return","address","ship-split","owner","pay-race","read-replica","cache"],"q19":["return","address","ship-split","restock","auth","read-replica","price","cache","release","search"],"q20":["timeout","confirm","lease","read-replica","ack","early","release","req-race","cart","hold"],"q21":["ship-split","req-sign","callback","address","return","lock-order","price","notify","pay-dup","trace"],"q22":["read-replica","ack","notify","admin","confirm","pay-query","restock","owner","trace","early"],"q23":["read-replica","pay-race","cart","ship-split","address","early","pay-query","lock-order","release","cache"],"q24":["read-replica","admin","req-key","req-race","outbox","owner","address","export","lease","auth"],"q25":["req-key","req-sign","req-race","address","read-replica","confirm","reserve","trace","lock-order","notify"],"q26":["lock-order","req-sign","req-key","export","release","on-hand","pay-dup","ack","read-replica","outbox"],"q27":["outbox","req-race","read-replica","pay-dup","trace","address","search","pay-race","lease","ack"],"q28":["confirm","outbox","pay-race","replay","early","ack","notify","lag","lock-order","cart"],"q29":["ack","replay","confirm","late-pay","early","sweep","notify","req-race","owner","rounding"],"q30":["sweep","confirm","notify","replay","req-race","req-sign","reserve","pay-race","ack","cart"],"q31":["lease","sweep","early","pay-race","trace","replay","confirm","auth","release","owner"],"q32":["early","ack","sweep","lag","confirm","outbox","auth","read-replica","trace","pay-race"],"q33":["search","cache","price","read-replica","req-key","reserve","notify","lease","req-sign","outbox"],"q34":["auth","lease","release","early","ack","promo","refund","owner","pay-race","read-replica"],"q35":["trace","replay","pay-race","pay-query","pay-dup","address","lease","req-sign","callback","cache"],"q36":["late-pay","pay-dup","pay-query","release","price","address","pay-race","hold","refund","early"],"q37":["lock-order","req-key","req-sign","read-replica","req-race","on-hand","cache","outbox","pay-dup","trace"],"q38":["early","ack","lag","confirm","pay-query","read-replica","notify","sweep","address","cache"],"q39":["cache","pay-race","lock-order","req-key","req-sign","ship-split","release","address","owner","cart"],"q40":["pay-query","callback","pay-dup","req-sign","late-pay","timeout","price","pay-race","read-replica","promo"],"q41":["rounding","req-sign","pay-dup","on-hand","return","lock-order","req-key","release","pay-race","address"],"q42":["pay-dup","pay-query","release","ack","sweep","late-pay","early","callback","promo","refund"],"q43":["confirm","lease","read-replica","release","sweep","lag","cache","ship-split","lock-order","cart"],"q44":["address","late-pay","search","cache","read-replica","on-hand","req-sign","early","return","confirm"],"q45":["confirm","lag","early","sweep","replay","notify","lease","ack","cache","trace"],"q46":["trace","ship-split","req-sign","on-hand","pay-dup","address","hold","owner","return","late-pay"],"q47":["read-replica","release","cache","address","cart","hold","price","reserve","notify","early"],"q48":["price","promo","return","req-sign","read-replica","cache","cart","release","sweep","pay-query"],"q49":["pay-race","sweep","pay-dup","lease","outbox","pay-query","callback","req-sign","req-race","lock-order"],"q50":["on-hand","pay-dup","req-sign","notify","pay-query","callback","ack","release","confirm","pay-race"],"q51":["promo","release","rounding","cache","req-sign","owner","ship-split","price","cart","refund"],"q52":["lag","replay","lease","sweep","confirm","ack","outbox","cart","notify","req-sign"],"q53":["ack","early","lag","outbox","sweep","notify","pay-race","confirm","admin","restock"],"q54":["req-race","req-key","req-sign","lock-order","outbox","rounding","read-replica","search","trace","notify"],"q55":["owner","auth","promo","pay-query","refund","cart","release","callback","pay-dup","read-replica"],"q56":["price","search","req-key","read-replica","cache","owner","sweep","address","pay-query","req-sign"],"q57":["outbox","cache","restock","read-replica","promo","address","late-pay","req-sign","return","price"],"q58":["lock-order","release","ship-split","restock","hold","reserve","pay-dup","notify","req-race","req-sign"],"q59":["ack","read-replica","req-race","req-sign","req-key","pay-query","outbox","pay-race","lock-order","trace"],"q60":["early","sweep","pay-race","timeout","late-pay","release","refund","ack","owner","promo"]}}},"intervals":[{"a":"unigram","b":"bm25","bounds":[-0.058827481401643116,0.027637851969464597]},{"a":"unigram","b":"e5","bounds":[0.13701837007434922,0.3065420314412942]},{"a":"unigram","b":"rrf","bounds":[0.15853400355206862,0.3125793553181648]},{"a":"bm25","b":"e5","bounds":[0.14694846185049806,0.32113265522412304]},{"a":"bm25","b":"rrf","bounds":[0.1692320932936545,0.3256885220527975]},{"a":"e5","b":"rrf","bounds":[-0.022288982927641428,0.04671178208676184]}]}</script>
+<script>"use strict";
+(() => {
+  const $ = id => document.getElementById(id);
+  const data = JSON.parse($("payload").textContent);
+  const { queries, results, settings, intervals } = data;
+  const names = Object.keys(results);
+  const docs = new Map(data.documents.map(d => [d.id, d]));
+  const labels = new Map([["unigram","BM25 单字"], ["bm25","BM25"], ["e5","E5-small"], ["rrf","RRF 混合"]]);
+  const label = name => labels.get(name) ?? name;
+  const measures = { ndcg: "nDCG", recall: "Recall", mrr: "MRR", hit: "Hit rate" };
+  const k = settings.k;
+  const fmt = n => n.toFixed(3);
+  const signed = n => (n > 1e-10 ? "+" : n < -1e-10 ? "−" : "") + fmt(Math.abs(n));
+  const change = n => n > 1e-10 ? "up" : n < -1e-10 ? "down" : "same";
+  const state = { a: settings.baseline, b: settings.candidate, filter: "", id: null, doc: null };
+  let visible = [];
+  const delta = q => results[state.b].scores[q.id].ndcg - results[state.a].scores[q.id].ndcg;
+  const grade = (q, id) => Object.hasOwn(q.qrels, id) ? q.qrels[id] : 0;
+  const node = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const value = n => node("span", "value " + change(n), signed(n));
+
+  function setMethods() {
+    $("left").value = state.a;
+    $("right").value = state.b;
+    $("l-name").textContent = label(state.a);
+    $("r-name").textContent = label(state.b);
+  }
+
+  function overview() {
+    const slice = $("slice").value;
+    const mean = name => slice ? results[name].by_slice[slice] : results[name].mean;
+    const a = mean(state.a);
+    const b = mean(state.b);
+    const metrics = $("metrics");
+    metrics.replaceChildren();
+    for (const [key, title] of Object.entries(measures)) {
+      const metric = node("div", "metric");
+      const score = node("div", "score-line");
+      score.append(node("b", "", fmt(b[key])), value(b[key] - a[key]));
+      metric.append(node("div", "metric-title", title + "@" + k), score);
+      for (const [role, x] of [["base", a[key]], ["candidate", b[key]]]) {
+        const line = node("div", "scale");
+        const track = node("div", "track");
+        const fill = node("div", role);
+        fill.style.width = (100 * x) + "%";
+        track.append(fill);
+        line.append(track, node("span", "", fmt(x)));
+        metric.append(line);
+      }
+      metrics.append(metric);
+    }
+    const interval = intervals.find(i => [i.a,i.b].includes(state.a) && [i.a,i.b].includes(state.b));
+    const [lo, hi] = interval.a === state.a ? interval.bounds : [-interval.bounds[1], -interval.bounds[0]];
+    $("confidence").textContent = slice
+      ? slice + " · " + queries.filter(q => q.slice === slice).length + " 题的平均分，切换至所有类型可查看全量置信区间。"
+      : queries.length + " 题的平均分　·　Δ nDCG@" + k + " 的 95% 配对自助法区间 [" + signed(lo) + ", " + signed(hi) + "]";
+  }
+
+  function updateList(reveal = false) {
+    const term = $("search").value.trim().toLowerCase();
+    const slice = $("slice").value;
+    const group = queries.filter(q => (!slice || q.slice === slice) &&
+      (q.id + " " + q.text).toLowerCase().includes(term));
+    $("tabs").replaceChildren();
+    const filters = [["", "全部"], ["up","提升"], ["down","下降"], ["same","持平"]];
+    for (const [key, text] of filters) {
+      const count = key ? group.filter(q => change(delta(q)) === key).length : group.length;
+      const button = node("button", "", text);
+      button.append(node("b", "", count));
+      button.setAttribute("aria-pressed", key === state.filter);
+      button.onclick = () => {
+        state.filter = key;
+        updateList(true);
+        $("tabs").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+      };
+      $("tabs").append(button);
+    }
+    visible = group.filter(q => !state.filter || change(delta(q)) === state.filter);
+    if (!visible.some(q => q.id === state.id)) state.id = visible[0]?.id ?? null;
+    $("count").textContent = visible.length;
+    const list = $("list");
+    list.replaceChildren();
+    for (const q of visible) {
+      const button = node("button", "qrow");
+      button.title = q.text;
+      button.append(node("span","qtext",q.text), node("span","qmeta", q.id + "  ·  " + q.slice), value(delta(q)));
+      button.onclick = () => {
+        selectQuestion(q.id);
+        if (matchMedia("(max-width:900px)").matches) $("detail").scrollIntoView({block:"nearest"});
+      };
+      list.append(button);
+    }
+    selectQuestion(state.id, reveal);
+  }
+
+  function selectQuestion(id, reveal = false) {
+    state.id = id;
+    const at = visible.findIndex(q => q.id === id);
+    $("detail").hidden = at < 0;
+    $("empty").hidden = at >= 0;
+    if (at < 0) return;
+    const list = $("list");
+    [...list.children].forEach((row, i) => row.setAttribute("aria-current", i === at));
+    $("previous").disabled = !at;
+    $("next").disabled = at >= visible.length - 1;
+    $("previous").onclick = () => selectQuestion(visible[at - 1].id, true);
+    $("next").onclick = () => selectQuestion(visible[at + 1].id, true);
+    const q = visible[at];
+    const a = results[state.a], b = results[state.b];
+    const na = a.scores[id].ndcg, nb = b.scores[id].ndcg;
+    $("meta").replaceChildren(node("b","", q.id), node("span","", q.slice), node("span","", Object.keys(q.qrels).length + " 篇相关文档"));
+    $("question").textContent = q.text;
+    $("score").replaceChildren(node("span","", "nDCG@" + k), node("strong","", fmt(na) + "  →  " + fmt(nb)), value(nb - na));
+    const left = a.rankings[id].slice(0,k), right = b.rankings[id].slice(0,k);
+    renderRanks(q, left, right);
+    const ranked = [...new Set([...right, ...left, ...Object.keys(q.qrels)])];
+    const best = ranked.filter(doc => grade(q, doc) > 0).sort((i,j) => grade(q,j) - grade(q,i))[0];
+    evidence(q, best);
+    if (reveal) {
+      const button = list.children[at];
+      const steps = Math.floor(Math.max(0, list.clientHeight / button.offsetHeight - 1) / 2);
+      list.scrollTop += button.getBoundingClientRect().top - list.getBoundingClientRect().top
+        - steps * button.getBoundingClientRect().height;
+    }
+  }
+
+  function renderRanks(q, left, right) {
+    const box = $("ranks");
+    box.replaceChildren();
+    const heights = Math.max(1, left.length, right.length);
+    const lights = id => {
+      for (const n of box.querySelectorAll("[data-doc]")) n.classList.toggle("hover", n.dataset.doc === id);
+    };
+    function column(list) {
+      const col = node("div", "rank-col");
+      for (let i = 0; i < heights; ++i) {
+        const id = list[i];
+        if (id === undefined) {
+          const missing = node("div", "rank-item absent", i === list.length ? "无更多结果" : "—");
+          col.append(missing);
+          continue;
+        }
+        const doc = docs.get(id);
+        const item = node("button", "rank-item" + (grade(q, id) ? " gold" : ""));
+        item.dataset.doc = id;
+        item.title = doc.title;
+        item.append(node("b", "", i + 1), node("span", "", doc.title));
+        item.onclick = () => evidence(q, id);
+        item.onmouseenter = item.onfocus = () => lights(id);
+        item.onmouseleave = item.onblur = () => lights(null);
+        col.append(item);
+      }
+      return col;
+    }
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns,"svg");
+    svg.setAttribute("viewBox", "0 0 100 " + heights * 50);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.height = "calc(var(--row-h) * " + heights + ")";
+    const edges = left.filter(id => right.includes(id)).sort((i,j) => grade(q,i) - grade(q,j));
+    for (const id of edges) {
+      const y = left.indexOf(id) * 50 + 25;
+      const z = right.indexOf(id) * 50 + 25;
+      const path = document.createElementNS(ns,"path");
+      path.setAttribute("class","connector" + (grade(q,id) ? " gold" : ""));
+      path.setAttribute("d", "M0 " + y + "C44 " + y + ",56 " + z + ",100 " + z);
+      path.dataset.doc = id;
+      svg.append(path);
+    }
+    box.append(column(left), svg, column(right));
+  }
+
+  function evidence(q, id) {
+    state.doc = id;
+    const doc = docs.get(id);
+    const g = grade(q,id);
+    for (const item of $("ranks").querySelectorAll("[data-doc]")) {
+      item.classList.toggle("active", item.dataset.doc === id);
+      if (item.tagName === "BUTTON") item.setAttribute("aria-pressed", item.dataset.doc === id);
+    }
+    $("evidence-id").textContent = doc.id;
+    $("doc-title").replaceChildren(node("span","",doc.title), node("span","grade",g ? "相关等级 " + g : "未标注相关"));
+    $("doc-body").textContent = doc.text;
+    const others = Object.keys(q.qrels).filter(key => key !== id);
+    $("related").replaceChildren();
+    if (others.length) $("related").append("其他相关文档");
+    for (const key of others) {
+      const button = node("button", "", docs.get(key).title);
+      button.onclick = () => evidence(q, key);
+      $("related").append(button);
+    }
+  }
+
+  for (const name of names) {
+    $("left").add(new Option(label(name), name));
+    $("right").add(new Option(label(name), name));
+  }
+  for (const slice of new Set(queries.map(q => q.slice))) $("slice").add(new Option(slice, slice));
+  function compare(a, b) {
+    state.a = a;
+    state.b = b;
+    state.filter = "";
+    setMethods();
+    overview();
+    updateList(true);
+  }
+  $("left").onchange = e => compare(e.target.value, e.target.value === state.b ? state.a : state.b);
+  $("right").onchange = e => compare(e.target.value === state.a ? state.b : state.a, e.target.value);
+  $("swap").onclick = () => compare(state.b, state.a);
+  $("search").oninput = () => updateList(true);
+  $("slice").onchange = () => { state.filter = ""; overview(); updateList(true); };
+  $("reset").onclick = () => {
+    $("slice").value = $("search").value = state.filter = "";
+    overview(); updateList(true);
+  };
+  $("dataset").textContent = settings.dataset + "  /  " + docs.size + " 篇文档 · " + queries.length + " 道问题";
+  $("help").onclick = () => $("guide").showModal();
+  $("run-info").textContent = "BM25 单字仅拆分汉字，BM25 另加相邻双字词。" + (settings.encoder
+    ? "E5-small 使用量化多语种模型。RRF 对 BM25 和 E5 各取前 " + settings.rrf_depth + " 篇，平滑常数为 " + settings.rrf_constant + "。"
+    : "") + " 报告只评估检索排序，不评估生成答案。";
+  $("fingerprint").textContent = "数据指纹 " + data.fingerprint;
+  $("download").onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = "retrieval-diff.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  // Start with a visible rank movement, even if most queries are ties.
+  const params = new URLSearchParams(location.search);
+  const requested = params.get("q"), left = params.get("a"), right = params.get("b");
+  if (names.includes(left) && names.includes(right) && left !== right) {
+    state.a = left;
+    state.b = right;
+  }
+  const movement = queries.filter(q => Object.keys(q.qrels).some(id => {
+    const ranks = [state.a,state.b].map(s => results[s].rankings[q.id].indexOf(id));
+    return ranks.every(i => i >= 0 && i < k) && ranks[0] !== ranks[1];
+  }));
+  state.id = queries.some(q => q.id === requested) ? requested
+    : movement.sort((a,b) => Math.abs(delta(b)) - Math.abs(delta(a)))[0]?.id ?? queries[0].id;
+  compare(state.a, state.b);
+})();
+</script>
+</body>
+</html>
