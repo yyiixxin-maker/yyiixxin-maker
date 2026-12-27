@@ -22,7 +22,7 @@ function createOrrery(onSelect){
   const rnd=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
   const portraitOrbit=[[482,292],[482,85],[616,325],[482,21],[616,177],[352,220],[616,118],[616,265]]
   const landscape=[[353,219,133],[238,7,78],[497,265,94],[500,321,132],[451,55,105],[353,127,97],[596,19,93],[596,183,82]]
-  const tilts=[.36,-.31,-.22,.4,-.31,.4,.51,.22,.04],poles=[.23,.32,.18,.32,.26,.32,.26,.22,.08]
+  const tilts=[.265,-.31,-.22,.4,-.31,.4,.51,.22,.04],poles=[.393,.32,.18,.32,.26,.32,.26,.22,.08]
   let studio=false,wide=0,prior=null,previousFrame=null,listing=false,focus=-1,visible=-1,fly=0,switching=1,direction=1,last=0,loop=0,elapsed=0
   let W,H,cx,cy,S,base,tilt,mobile,portrait,short,ratio,footer,frame2d
   let yaw=0,pitch=0,zoom=1,goal=1,turn=0,velocity=0,playing=false,speed=1,hover=-1
@@ -55,6 +55,7 @@ function createOrrery(onSelect){
       tex.onload=()=>{
         if(large||!body.image)body.image=tex
         if(large)body.detailed=true
+        if(listing)document.dispatchEvent(new Event('worldtexture'))
         wake()
       }
       tex.onerror=()=>{if(large)body.requested=false}
@@ -69,6 +70,44 @@ function createOrrery(onSelect){
     else body.refine()
     return body
   })
+  let earth=null,earthHi=false,requestEarth=false
+  function earthMaps(high){
+    if(high?earthHi:requestEarth)return
+    if(high)earthHi=true;else requestEarth=true
+    const load=name=>new Promise((resolve,reject)=>{
+      const im=new Image()
+      im.decoding='async'
+      im.onload=()=>resolve(im);im.onerror=reject
+      let key=name+(high?'':'-lo')
+      im.src=window.localStudio?.[key]||'studio/'+key+'.webp'
+    })
+    Promise.all(['day','night','weather'].map(load)).then(([day,night,weather])=>{
+      if(!earth||high)earth={day,night,weather}
+      if(listing)document.dispatchEvent(new Event('worldtexture'))
+      wake()
+      if(!high&&!(navigator.connection?.saveData))earthMaps(true)
+    }).catch(()=>{if(!high)earthMaps(true);else earthHi=false})
+  }
+  earthMaps(false)
+  let opening=null,coverFrame=null
+  function cover(items,clock,px,py){
+    if(!listing)return
+    const frame=items.map(o=>{
+      const b=bodies[o.child?(o.terrestrial?0:7):o.i]
+      if(!o.child&&o.i!==0)b.refine()
+      return {...o,x:o.x*ratio,y:o.y*ratio,r:o.r*ratio,id:o.child&&!o.terrestrial?'moon':b.id,color:o.child?bodies[o.i].color:b.color,ring:b.ring,image:b.image,focus:1,earth:b.i===0?earth:null}
+    })
+    coverFrame=frame.findLast?.(o=>!o.child)||frame.filter(o=>!o.child).pop()
+    if(starsMoved||Math.abs(px)+Math.abs(py)>.001){
+      stars.style.transform='translate3d('+(px*13)+'px,'+(py*12)+'px,0)'
+      sky.style.transform='translate3d('+(px*6)+'px,'+(py*5)+'px,0) scale(1.04)'
+      starsMoved=false
+    }
+    frame2d.clearRect(0,0,W,H)
+    for(const o of items)if(!o.child)glow(frame2d,o.x,o.y,o.r*(o.i===0?2.12:2.58),o.i===0?'#468dec':bodies[o.i].p.accent,(o.i===0?.35:.3)*o.opacity)
+    try{engine.render(frame,glOn?clock:performance.now()/1000)}
+    catch(error){if(!glOn)throw error;software();resize();engine.render(frame,performance.now()/1000)}
+  }
   function lightPoint(g,x,y,a,r,c){
     const grad=g.createRadialGradient(x,y,0,x,y,r*8)
     grad.addColorStop(0,c+'cc');grad.addColorStop(.13,c+'44');grad.addColorStop(.48,c+'0a');grad.addColorStop(1,c+'00')
@@ -222,6 +261,9 @@ function createOrrery(onSelect){
     }
   }
   // Pixel-space flight interpolates the camera target, keeping the surface in motion.
+  function capFor(o){
+    return min(view.height*(view.mobile?.298:.291),view.width*(o.ring?.205:.341))*lens
+  }
   function draw(moving){
     const project=camera(),g=frame2d,u=ease(fly),fade=1-u
     const factor=portrait?min(W/680,H/1400):min(W/1440,H/888)
@@ -257,7 +299,7 @@ function createOrrery(onSelect){
     const fullRedraw=moving||!still||dirty
     if(fullRedraw){
       g.clearRect(0,0,W,H)
-      if(fade>.025)routes(project,fade**2,travel,target?{x:target.x-dx/(travel-1||1),y:target.y-dy/(travel-1||1)}:null)
+      if(!opening&&fade>.025)routes(project,fade**2,travel,target?{x:target.x-dx/(travel-1||1),y:target.y-dy/(travel-1||1)}:null)
       if(!reduced.matches)for(const f of flares){
         const lum=.5+.4*cos(elapsed*f.f*1.5+f.x*30)
         lightPoint(g,W*f.x+px*f.f*24,H*f.y+py*f.f*28,lum,.3+f.f*.45,'#bbceff')
@@ -296,6 +338,17 @@ function createOrrery(onSelect){
           opacity=fade**2.5
         }
       }
+      if(!i)spin+=1.995
+      if(opening&&u<1){
+        if(!selected)continue
+        x=lerp(opening.x/ratio,view.x,u)
+        y=lerp(opening.y/ratio,view.y,u)
+        r=lerp(opening.r/ratio,capFor(o),u)
+        at=lerp(opening.tilt,at,u)
+        pole=lerp(opening.pole,pole,u)
+        spin=opening.spin+u*Math.atan2(sin(spin-opening.spin),cos(spin-opening.spin))
+        light=unit(...light.map((v,j)=>lerp(opening.light[j],v,u)))
+      }
       if(opacity<.003)continue
       if(fullRedraw){
         if(isSun){
@@ -311,12 +364,13 @@ function createOrrery(onSelect){
           g.globalAlpha=1
         }else glow(g,x,y,r*(2.45+focusWeight*.32),o.p.accent,(.38+o.hot*.39)*opacity)
       }
-      frame.push({id,x:x*ratio,y:y*ratio,r:r*ratio,z:selected&&u>.08?1000:z,ring:o.ring,spin,pole,tilt:at,focus:focusWeight,color:o.color,light,image:o.image,opacity})
+      frame.push({id,earth:i===0?earth:null,x:x*ratio,y:y*ratio,r:r*ratio,z:selected&&u>.08?1000:z,ring:o.ring,spin,pole,tilt:at,focus:focusWeight,color:o.color,light,image:o.image,opacity})
     }
     if(switching<1&&prior&&target&&prior.id!==target.id){
       const shift=ease(switching)
       frame.push({...prior,opacity:(1-shift)**1.5,x:prior.x-direction*shift*view.width*.45*ratio,r:prior.r*(1-shift*.45),z:890})
     }
+    if(u>=1)opening=null
     if(visible>=0)previousFrame=frame.find(b=>b.id===target.id)
     frame.sort((a,b)=>a.z-b.z)
     try{engine.render(frame,glOn?elapsed:performance.now()/1000)}
@@ -482,6 +536,9 @@ function createOrrery(onSelect){
     wake()
   }
   function setFocus(id,dir){
+    opening=listing&&coverFrame?.id===id?coverFrame:null
+    if(listing&&!opening)fly=1
+    if(focus!==-1&&fly<1)fly=1
     listing=false
     const next=bodies.findIndex(b=>b.id===id)
     if(next===-1)return
@@ -492,7 +549,13 @@ function createOrrery(onSelect){
     direction=dir||1
     focus=visible=next
     bodies[next].refine()
-    measure();recenter();immersive(studio)
+    measure();recenter()
+    if(opening&&next!==0)bodies[next].spin=opening.spin
+    if(opening&&next===0){
+      bodies[next].spin=opening.spin-1.995
+      phase=-107;get('phase').querySelector('input').value=phase
+    }
+    immersive(studio)
     get('lensName').textContent=bodies[next].p.name
     get('phase').hidden=next===8
     spin(!reduced.matches)
@@ -502,6 +565,8 @@ function createOrrery(onSelect){
     focus=-1;listing=showList;studio=false;wide=0;get('detail').classList.remove('expanded')
     points.clear();world.classList.remove('grabbing')
     if(showList){fly=0;visible=-1;switching=1}
+    if(showList&&document.body.classList.contains('listing'))coverFrame=null
+    opening=null
     if(!showList)resize()
   }
   get('plus').onclick=()=>magnify(goal*1.22)
@@ -524,7 +589,7 @@ function createOrrery(onSelect){
     btn.setAttribute('aria-pressed',on)
     btn.setAttribute('aria-label',btn.title=on?'显示项目介绍':'沉浸观测')
     btn.innerHTML=icon(on?'small':'full')
-    get('back').querySelector('span').textContent=on?'项目详情':(returnView==='map'?'返回星图':'返回列表')
+    get('back').querySelector('span').textContent=on?'项目详情':(returnView==='map'?'返回星图':returnView==='list'?'返回列表':'返回漫游')
     wake()
   }
   inspect.ondblclick=()=>immersive(!studio)
@@ -547,5 +612,5 @@ function createOrrery(onSelect){
   addEventListener('resize',resize)
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()})
   resize();play(false)
-  return {reset,overview,setFocus,immersive}
+  return {reset,overview,setFocus,immersive,cover,resize,get hardware(){return glOn},get quality(){return earth?.day.naturalWidth||0}}
 }

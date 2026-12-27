@@ -76,11 +76,15 @@ function softwareOrrery(canvas) {
     const ct=cos(b.tilt), st=sin(b.tilt), [a,d,lz]=b.light
     const lx=a*ct+d*st, ly=d*ct-a*st, north=ly*cp+lz*sp
     if (b.ring) rings(b,s,lx,north,lz*cp-ly*sp)
-    const img=b.image?.naturalWidth?b.image:null, w=n>160?1024:512
+    const earth=b.earth, img=earth?.day||(b.image?.naturalWidth?b.image:null), w=earth&&n>380?2048:n>160?1024:512
     if (!s.map||s.img!==img||s.width!==w) {
       s.img=img
       s.width=w
       s.map=albedo(b,img,w)
+      if(earth){
+        s.night=albedo(b,earth.night,w)
+        s.cloud=albedo(b,earth.weather,w)
+      }
     }
     if(s.n!==n) {
       s.n=n
@@ -111,6 +115,19 @@ function softwareOrrery(canvas) {
         if(!z)continue
         const uv=s.uv[p], t=((uv&~mask)|((uv+shift)&mask))*4
         const dot=lx*x+ly*y+lz*z
+        if(earth){
+          const f=min(1,max(0,dot+.08)), day=min(1,max(0,(dot+.16)*3.5)), dark=1-day
+          const cloud=min(1,s.cloud[t]*.00478),land=(1-cloud)
+          const city=max(0,(s.night[t]-11)*1.76)*dark*(1-.65*cloud)
+          const bright=(.17+1.01*sqrt(f))*day
+          const sky=(1-z)*(1-z)*(.35+.80*min(1,max(0,dot+.52)))
+          const side=max(0,1-abs(dot)*2.5)
+          const rim=(1-z)*(1-z)*sky
+          dst[k]=(tex[t]*.53*land+235*cloud)*bright+(4+cloud*18)*dark+city+sky*41+rim*135+side*7
+          dst[k+1]=((tex[t+1]*.84+10)*land+248*cloud)*bright+(9+cloud*31)*dark+city*.63+sky*95+rim*138+side*17
+          dst[k+2]=((tex[t+2]*.91+31)*land+260*cloud)*bright+(18+cloud*51)*dark+city*.28+sky*172+rim*147+side*43
+          continue
+        }
         let light=sun?.86+.24*z:.093+1.04*sqrt(max(0,dot+.045))
         if(b.ring&&abs(north)>.001){
           const ray=-(y*cp+z*sp)/north
@@ -119,6 +136,17 @@ function softwareOrrery(canvas) {
             if(q<2.2) light*=1-.55*density[q*512/2.2|0]
           }
         }
+        if(b.shadow&&dot>0){
+           const [sx,sy,sz,radius]=b.shadow
+           const ax=sx*ct+sy*st-x,ay=sy*ct-sx*st-y,az=sz-z
+           const f=ax*lx+ay*ly+az*lz
+           if(f>0){
+             const d=sqrt(max(0,ax*ax+ay*ay+az*az-f*f))
+             const blend=min(1,max(0,.5+(radius-d)/(.028+.104*f)))
+             light*=1.-.8*blend
+           }
+        }
+        if(b.child)light*=1.-.79*b.tone
         const haze=(1-z)*(1-z)*(sun?45:34+145*max(0,dot))
         dst[k]=tex[t]*light+red*haze+4
         dst[k+1]=tex[t+1]*light+green*haze+4
@@ -140,10 +168,10 @@ function softwareOrrery(canvas) {
       if(!(r>0)||b.opacity<=0||x+extent<0||x-extent>canvas.width||y+extent<0||y-extent>canvas.height) continue
       let s=cache.get(b.id)
       if(!s){s={};cache.set(b.id,s)}
-      const n=r<32?64:r<52?100:r<80?144:r<128?216:r<176?304:384
-      const moved=!s.light||abs(b.spin-s.spin)>.002||abs(b.pole-s.pole)>.001||
+      const n=r>220&&b.focus>.6?576:r<32?64:r<52?100:r<80?144:r<128?216:r<176?304:384
+      const moved=b.shadow||!s.light||abs(b.spin-s.spin)>.002||abs(b.pole-s.pole)>.001||
         abs(b.tilt-s.tilt)>.005||b.light.some((v,i)=>abs(v-s.light[i])>.006)
-      if(s.n!==n||s.img!==(b.image?.naturalWidth?b.image:null)||
+      if(s.n!==n||s.img!==(b.earth?.day||(b.image?.naturalWidth?b.image:null))||
           (moved&&(now<s.time||now-s.time>=(b.focus>.5?.032:.071)))) shade(b,s,n,now)
       ctx.save()
       ctx.globalAlpha=b.opacity??1

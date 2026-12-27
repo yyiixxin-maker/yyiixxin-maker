@@ -3,42 +3,79 @@
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
- <title>项目星系 · yyiixxin-maker</title>
+ <title>yyiixxin-maker · 项目星系</title>
  <meta name="description" content="飞近星球，探索 yyiixxin-maker 的 8 个交互实验，从城市配送、检索评测到系外行星观测。">
- <meta name="theme-color" content="#070816">
- <link rel="icon" href="./mark.svg" type="image/svg+xml">
- <link rel="preload" as="image" href="./space/nebula.webp">
- <link rel="stylesheet" href="./style.css?v=2">
- <script defer src="./projects.js"></script>
+ <meta name="theme-color" content="#05080e">
+ <link rel="icon" href="./mark.svg?v=3" type="image/svg+xml">
+ <link rel="preload" as="font" type="font/woff2" href="./studio/display.woff2" crossorigin>
+ <link rel="preload" as="image" href="./studio/cover.webp" fetchpriority="high">
+ <link rel="stylesheet" href="./style.css?v=3">
+ <link rel="stylesheet" href="./studio.css?v=3">
+ <script defer src="./projects.js?v=3"></script>
  <script defer src="./experiments.js"></script>
- <script defer src="./lod.js?v=2"></script>
- <script defer src="./material.js?v=2"></script>
- <script defer src="./soft.js?v=2"></script>
- <script defer src="./orbit.js?v=2"></script>
- <script defer src="./app.js?v=2"></script>
+ <script defer src="./lod.js?v=3"></script>
+ <script defer src="./material.js?v=3"></script>
+ <script defer src="./soft.js?v=3"></script>
+ <script defer src="./orbit.js?v=3"></script>
+ <script defer src="./craft.js?v=3"></script>
+ <script defer src="./journey.js?v=3"></script>
+ <script defer src="./app.js?v=3"></script>
 </head>
-<body>
+<body class="roaming preparing starting">
  <div id="sky" aria-hidden="true"></div>
  <canvas id="stars" aria-hidden="true"></canvas>
  <canvas id="orbits" aria-hidden="true"></canvas>
  <canvas id="glScene" aria-hidden="true"></canvas>
  <header class="mast">
-   <a class="identity" href="#map" aria-label="回到项目星系"><img src="./mark.svg" alt="">yyiixxin-maker</a>
+   <a class="identity" href="#tour" aria-label="yyiixxin-maker，回到项目漫游"><img src="./mark.svg?v=3" alt="">yyiixxin-maker</a>
    <nav class="switch" aria-label="浏览方式">
-     <button id="mapBtn" aria-pressed="true"><i data-i="orbit"></i>星图</button>
-     <button id="listBtn" aria-pressed="false"><i data-i="list"></i>列表</button>
+     <button id="tourBtn" aria-pressed="true">项目漫游</button>
+     <button id="mapBtn" aria-pressed="false">星系全景</button>
+     <button id="listBtn" aria-pressed="false">项目索引</button>
    </nav>
    <div class="about"><button id="bio">关于我</button>
-     <a class="github" href="https://github.com/yyiixxin-maker" rel="noopener noreferrer" target="_blank" aria-label="GitHub 主页"><i data-i="github"></i><span>GitHub</span></a>
+     <a class="github" href="https://github.com/yyiixxin-maker" rel="noopener noreferrer" target="_blank" aria-label="GitHub 主页"><i data-i="github"></i><span>GitHub</span><i data-i="out"></i></a>
    </div>
  </header>
  <main>
+   <section id="journey" aria-label="项目漫游">
+     <div id="quadrant" aria-hidden="true"></div>
+     <div class="spectacle">
+       <img id="firstLight" src="./studio/cover.webp" alt="" fetchpriority="high">
+       <canvas id="signals" aria-hidden="true"></canvas>
+       <button id="globe" aria-label="旋转星球或点按进入项目" draggable="false"></button>
+       <button id="companion" aria-label="拨动伴星，可以拖动或按左右键" title="拖动伴星，改变轨道位置" hidden></button>
+       <button id="vessel" aria-label="近看 YX-01 探测器" aria-haspopup="dialog" title="打开 YX-01 探测器">
+         <span id="instrument"><img id="photo" src="./studio/yx01.webp" alt=""><canvas id="probeCanvas"></canvas></span>
+         <span class="targetName"><i data-i="plus"></i>YX-01</span>
+       </button>
+     </div>
+     <div class="lead">
+       <div class="edition"><i></i><span>PROJECT</span><strong id="count">01</strong><b>/</b><span>08</span></div>
+       <div id="caption" aria-live="polite" aria-atomic="true">
+         <h1 id="name">BridgeRoute</h1>
+         <h2 id="topic">城市配送优化</h2>
+         <p id="tagline">中桥封闭，三辆配送车该怎么走？<wbr><span>优化调度后，多送 3 站，少跑 11.4 公里。</span></p>
+         <div id="stack"><span>Rust</span><span>TypeScript</span><span>WebAssembly</span></div>
+       </div>
+       <div class="entry">
+         <button id="explore">探索项目<i data-i="arrow"></i></button>
+         <a id="repo" href="https://github.com/yyiixxin-maker/bridge-route" target="_blank" rel="noopener noreferrer"><i data-i="github"></i>查看源码<i data-i="out"></i></a>
+       </div>
+     </div>
+     <div id="gestures"><i data-i="rotate"></i><span>拖动旋转</span><b></b><span class="wheelHint">滚轮缩放</span><span class="touchHint">双指缩放</span></div>
+     <div class="reel">
+       <button id="older" class="arrowKey" aria-label="上一个项目" title="上一个项目 (←)"><i data-i="arrow"></i></button>
+       <nav id="strip" aria-label="选择项目"></nav>
+       <button id="newer" class="arrowKey" aria-label="下一个项目" title="下一个项目 (→)"><i data-i="arrow"></i></button>
+     </div>
+   </section>
    <div class="intro">
-     <h1>项目星系</h1>
+     <h1 id="modeName">项目星系</h1>
      <p>8 个项目 <b>·</b> 5 种编程语言</p>
      <button id="visit"><i data-i="ship"></i>开始漫游</button>
    </div>
-   <section id="map" aria-label="可旋转的三维项目星图">
+   <section id="map" hidden aria-label="可旋转的三维项目星图">
      <div class="world" id="world">
        <button id="sun" aria-label="恒星，查看 yyiixxin-maker 的个人主页"><span>关于我</span></button>
        <div id="planets"></div>
@@ -60,13 +97,38 @@
    <section id="library" hidden aria-label="仓库列表">
      <div id="filters" role="group" aria-label="按技术筛选"></div>
      <div id="rows"></div>
-     <button class="profile-line" id="profileLine"><img src="./mark.svg" alt="">个人主页仓库 <span>yyiixxin-maker</span></button>
+     <button class="profile-line" id="profileLine"><img src="./mark.svg?v=3" alt="">个人主页仓库 <span>yyiixxin-maker</span></button>
    </section>
  </main>
+ <dialog id="lab" aria-labelledby="labTitle">
+   <div class="bay">
+     <button id="leave" autofocus><i data-i="longBack"></i>返回漫游</button>
+     <div class="design">
+       <div class="edition"><i></i>BLENDER&nbsp; / &nbsp;01</div>
+       <h2 id="labTitle">YX-01</h2>
+       <p>轨道探测器</p>
+     </div>
+     <div class="deck">
+       <button id="rotateShip" aria-label="自动旋转" title="自动旋转" aria-pressed="false"><i data-i="play"></i></button>
+       <button id="explode" aria-label="分解结构" aria-pressed="false"><i data-i="layers"></i><span>分解结构</span></button>
+       <button id="align" aria-label="重置视角" title="重置视角"><i data-i="restore"></i></button>
+     </div>
+     <div id="turntable" tabindex="0" aria-label="拖动旋转探测器，滚轮或双指缩放"></div>
+     <div id="parts">
+       <div role="group" aria-label="观察部件">
+         <button aria-pressed="true">整机</button>
+         <button aria-pressed="false">反射天线</button>
+         <button aria-pressed="false">太阳翼</button>
+         <button aria-pressed="false">离子引擎</button>
+       </div>
+       <p id="partInfo" aria-live="polite"></p>
+     </div>
+   </div>
+ </dialog>
  <dialog id="detail" aria-labelledby="projectName">
    <section id="observatory" aria-label="观察星球">
      <div id="inspect" aria-label="拖动旋转星球，滚轮或双指缩放" tabindex="0"></div>
-     <button id="back"><i data-i="back"></i><span>返回星图</span></button>
+     <button id="back" aria-label="返回"><i data-i="back"></i><span>返回星图</span></button>
      <div class="viewerTools">
        <button id="spin" aria-label="暂停自转" title="暂停自转" aria-pressed="true"><i data-i="pause"></i></button>
        <label id="phase" title="改变光照角度"><i data-i="light"></i><input aria-label="光照角度" type="range" min="-135" max="135" step="1" value="-53"></label>
@@ -93,6 +155,27 @@
    </article>
    <div role="status" id="toast"></div>
  </dialog>
- <noscript>请启用 JavaScript 探索星系，或直接查看 <a href="https://github.com/yyiixxin-maker">GitHub 主页</a>。</noscript>
+ <noscript>
+   <style>
+    body{height:auto;overflow-y:auto}.mast,.intro,main{display:none}
+    .shelf{position:relative;max-width:720px;padding:8vh 24px;margin:auto;color:#eceff6}
+    .shelf a{color:#ffd496}.shelf h1{color:inherit;background:none;font-size:2rem;margin-bottom:26px}
+    .shelf p{margin-top:16px;display:flex;gap:16px;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid #fff2}
+    .shelf span{font-size:.83rem;line-height:1.6;color:#c6cada;display:block}.shelf p>a:last-child{white-space:nowrap}
+   </style>
+   <section class="shelf">
+     <h1>yyiixxin-maker</h1>
+     <span>下方可直接查看项目源码。三维漫游和独立演示需要启用 JavaScript。</span>
+     <p><a href="https://github.com/yyiixxin-maker/bridge-route">BridgeRoute<span>城市配送优化</span></a><a href="./demo/bridge-route/index.html">演示</a></p>
+     <p><a href="https://github.com/yyiixxin-maker/retrieval-diff">Retrieval Diff<span>中英文检索评测</span></a><a href="./demo/retrieval-diff/index.html">演示</a></p>
+     <p><a href="https://github.com/yyiixxin-maker/mall-swarm-tradeflow">TradeFlow<span>商城交易系统</span></a></p>
+     <p><a href="https://github.com/yyiixxin-maker/foldlight">Foldlight<span>系外行星凌星分析</span></a><a href="./demo/foldlight/index.html">演示</a></p>
+     <p><a href="https://github.com/yyiixxin-maker/raster-peel">Raster Peel<span>软件光栅化</span></a><a href="./demo/raster-peel/index.html">演示</a></p>
+     <p><a href="https://github.com/yyiixxin-maker/tornlog">Tornlog<span>嵌入式键值存储</span></a><a href="./demo/tornlog/index.html">演示</a></p>
+     <p><a href="https://github.com/yyiixxin-maker/unitspan">Unitspan<span>物理量纲编译器</span></a><a href="./demo/unitspan/index.html">演示</a></p>
+     <p><a href="https://github.com/yyiixxin-maker/llm-learning">LLM Learning<span>大模型学习记录</span></a></p>
+     <p><a href="https://github.com/yyiixxin-maker/yyiixxin-maker">个人主页仓库</a></p>
+   </section>
+ </noscript>
 </body>
 </html>

@@ -22,8 +22,8 @@ function webglOrrery(canvas) {
     }`)
   stage(gl.FRAGMENT_SHADER,`#version 300 es
     precision highp float;
-    uniform sampler2D albedo;
-    uniform vec4 disc, pose, params;
+    uniform sampler2D albedo, weather, night;
+    uniform vec4 disc, pose, params, satellite;
     uniform vec3 tint, light;
     uniform float clock;
     in vec2 pos;
@@ -84,6 +84,60 @@ function webglOrrery(canvas) {
         frag=vec4((rgb*alpha+(1.-alpha)*aura)*pose.w,alpha*pose.w);
         return;
       }
+      if(kind==4.){
+        float albedo=dot(map,vec3(.35,.46,.19));
+        float side=pow(sat(lit+.06),.71);
+        vec3 face=mix(vec3(.028,.025,.032),vec3(.98,.91,.8),side)*(.22+.79*albedo);
+        face+=tint*(.044+.21*sat(-lit))*(albedo+.18);
+        face*=1.-.84*params.w;
+        face+=tint*pow(limb,3.)*(.04+.27*sat(lit));
+        frag=vec4(shoulder(face)*alpha,alpha)*pose.w;
+        return;
+      }
+      if(kind==3. && params.w>.5){
+        // Light reflected by open water, varying cloud coverage, night lights
+        // and an optical limb. The cloud shell has a slightly greater radius.
+        vec3 lunar=vec3(.007,.015,.035);
+        float f=clamp(lit+.08,0.,1.);
+        float daylight=smoothstep(-.16,.145,lit);
+        float lowSun=1.-smoothstep(.01,.46,abs(lit));
+        float sea=smoothstep(.065,.25,map.b-map.r)*(1.-smoothstep(.33,.61,map.g));
+        vec3 N2=normalize(vec3(pos,sqrt(max(0.,1.0123-dot(pos,pos)))));
+        vec3 C=vec3(dot(N2,east),dot(N2,north),dot(N2,towards));
+        vec2 uvW=vec2(.5+atan(C.x,C.z)/tau+(pose.z+clock*.0022)/tau,.5-asin(clamp(C.y,-1.,1.))*2./tau);
+        float sky=textureGrad(weather,uvW,dx,dy).r;
+        vec2 off=vec2(dot(light,east),-2.*dot(light,north));
+        float shadow=textureGrad(weather,uvW+.0022*off,dx,dy).g;
+        float aerial=pow(max(.0,sky),.83);
+        vec3 city=textureGrad(night,uv,dx,dy).rgb;
+        float electric=max(0.,1.22*city.r+.21*city.g-.068);
+        vec3 lights=vec3(1.,.59,.21)*pow(electric,.75)+.46*vec3(1.,.91,.74)*electric*electric;
+        vec3 land=map*vec3(.57,.76,.895)+vec3(.013,.037,.086);
+        land=mix(land,vec3(.009,.107,.252)+map.b*vec3(.018,.127,.33),sea);
+        vec3 H=normalize(light+vec3(0.,0.,1.));
+        float reflected=pow(sat(dot(N,H)),52.);
+        float glint=reflected*(.74*sea+.025)*(1.-.85*aerial);
+        land=land*(1.-.50*shadow)+vec3(.91,.89,.76)*glint;
+        vec3 cloud=vec3(.98,1.,1.06)*(.9+.38*(sky-shadow));
+        vec3 blue=vec3(.065,.36,.88);
+        vec3 dusk=mix(vec3(.91,.97,1.06),vec3(1.,.72,.55),.57*lowSun);
+        vec3 day=mix(land,cloud,sat(aerial*1.22))*dusk*(.19+1.17*pow(f,.66));
+        vec3 dark=lunar+map*vec3(.045,.047,.074)+vec3(.08,.126,.215)*aerial;
+        dark+=lights*(1.-.72*aerial)*1.36;
+        vec3 face=mix(dark,day,daylight);
+        float litEdge=smoothstep(-.67,.62,lit);
+        face+=vec3(.11,.35,.82)*pow(limb,1.3)*(.12+.83*litEdge);
+        face+=blue*vec3(.65,.73,.9)*(.28+.76*litEdge)*pow(limb,3.);
+        face+=vec3(.9,.91,.92)*pow(limb,7.4)*(.16+.99*litEdge);
+        face+=blue*vec3(.38,.42,.55)*lowSun*(.22+.21*daylight);
+        face+=vec3(.68,.29,.06)*lowSun*pow(limb,3.)*(.20+.36*daylight);
+        vec3 outer=vec3(.083,.43,1.)*(.16+1.05*litEdge);
+        vec3 air=(outer*(.72*exp(-outside*79.)+.25*exp(-outside*24.)+.044*exp(-outside*9.))+
+                 vec3(.58,.82,1.)*(.22+.83*litEdge)*exp(-outside*180.));
+        air*=1.-smoothstep(1.22,1.345,radius);
+        frag=vec4(shoulder(face)*alpha+shoulder(air)*(1.-alpha),alpha)*pose.w;
+        return;
+      }
       if(alpha>0.){
         vec3 normal=N;
         if(kind==2.||kind==3.) {
@@ -118,6 +172,18 @@ function webglOrrery(canvas) {
         face+=vec3(1.,.89,.76)*pow(sat(lit),2.)*pow(limb,1.48)*.55;
         float fill=sat(dot(N,normalize(vec3(-light.x,.5,-.34))));
         face+=tint*fill*.085;
+        // Between the point on the primary sphere and the light, test
+        // the angular radius of the companion and soften its penumbra.
+        if(satellite.w>0.){
+          vec3 m=satellite.xyz-N;
+          float forward=dot(m,light);
+          if(forward>0.){
+            float d=length(m-light*forward);
+            float edge=.014+forward*.052;
+            float umbra=1.-smoothstep(max(0.,satellite.w-edge),satellite.w+edge,d);
+            face*=1.-.86*umbra*smoothstep(.0,.16,lit);
+          }
+        }
         rgb=shoulder(face)*alpha;
       }
       rgb+=tint*(.1+.52*sat(lit+.12))*(1.-alpha)*(exp(-outside*41.)+.12*exp(-outside*8.));
@@ -147,7 +213,9 @@ function webglOrrery(canvas) {
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
   const u={}
-  for(const key of ['screen','disc','pose','params','tint','light','clock'])u[key]=gl.getUniformLocation(program,key)
+  for(const key of ['screen','disc','pose','params','tint','light','clock','satellite'])u[key]=gl.getUniformLocation(program,key)
+  gl.uniform1i(gl.getUniformLocation(program,'night'),1)
+  gl.uniform1i(gl.getUniformLocation(program,'weather'),2)
   const textures=new Map()
   function bind(image){
     if(textures.has(image)){gl.bindTexture(gl.TEXTURE_2D,textures.get(image));return}
@@ -167,13 +235,20 @@ function webglOrrery(canvas) {
     gl.uniform1f(u.clock,now)
     for(const body of bodies){
       const {x,y,r,ring,spin,tilt,pole,opacity,light,color,id,image}=body
-      const kind=id==='sun'?1:id==='llm-learning'||id==='mall-swarm-tradeflow'?2:id==='bridge-route'?3:0
+      const kind=id==='moon'?4:id==='sun'?1:id==='llm-learning'||id==='mall-swarm-tradeflow'?2:id==='bridge-route'?3:0
       const extent=ring?2.24:kind===1?2.0:1.35
       if(x<-extent*r||x>canvas.width+extent*r||y<-extent*r||y>canvas.height+extent*r||opacity<.002)continue
-      bind(image)
+      const earth=kind===3&&body.earth
+      if(earth){
+        gl.activeTexture(gl.TEXTURE1);bind(earth.night)
+        gl.activeTexture(gl.TEXTURE2);bind(earth.weather)
+        gl.activeTexture(gl.TEXTURE0)
+      }
+      bind(earth?earth.day:image)
       gl.uniform4f(u.disc,x,y,r,extent)
       gl.uniform4f(u.pose,tilt,pole,spin,opacity)
-      gl.uniform4f(u.params,ring,image?1:0,kind,0)
+      gl.uniform4f(u.params,ring,image?1:0,kind,earth?1:body.tone||0)
+      gl.uniform4fv(u.satellite,body.shadow||[0,0,0,0])
       gl.uniform3fv(u.tint,color)
       gl.uniform3fv(u.light,light)
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4)

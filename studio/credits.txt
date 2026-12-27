@@ -1,0 +1,17 @@
+yyiixxin-maker / 项目星系
+
+YX-01 探测器在 Blender 中为本网站建模。光线连接、轨道、天体大小与运动用于视觉表达。BridgeRoute 的配送实验使用虚构的澜湾市地图。
+
+Earth day, Earth night and Earth clouds
+Solar System Scope, CC BY 4.0
+https://www.solarsystemscope.com/textures/
+https://creativecommons.org/licenses/by/4.0/
+The three Earth textures were downsampled, encoded to WebP, color graded and relit. They are used in the live globe, preview and Blender scene.
+
+Manrope and Noto Sans SC
+SIL Open Font License 1.1
+Subsets for the portfolio. The original copyright and license notices are included in manrope-OFL.txt and notosanssc-OFL.txt.
+
+The six independent demos come from yyiixxin-maker's public repositories.
+https://github.com/yyiixxin-maker
+

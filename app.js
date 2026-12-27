@@ -17,6 +17,11 @@ const shapes={
  demo:'<rect x="2" y="3" width="20" height="18" rx="3"/><path d="m10 8 6 4-6 4z"/>'
 }
 Object.assign(shapes,{
+ arrow:'<path d="M3 12h17M14 5l7 7-7 7"/>',
+ out:'<path d="M5 19 19 5M7 5h12v12"/>',
+ longBack:'<path d="M21 12H3M10 5l-7 7 7 7"/>',
+ rotate:'<path d="M5 8c-2 1.1-3 2.4-3 4.1 0 3.3 4.5 5.7 10 5.7s10-2.4 10-5.7c0-2.9-3.7-5.5-9-5.6M15 3.2l-4 3.5 4 3"/>',
+ layers:'<path d="m2 7 10-5 10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5"/>',
  back:'<path d="m14.5 5-7 7 7 7"/>',
  forward:'<path d="m9.5 5 7 7-7 7"/>',
  light:'<circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.8 1.8M18.2 18.2 20 20M20 4l-1.8 1.8M5.8 18.2 4 20"/>',
@@ -30,11 +35,13 @@ document.querySelectorAll('[data-i]').forEach(i=>i.outerHTML=icon(i.dataset.i))
 const byId=id=>document.getElementById(id), map=byId('map'), library=byId('library'), dialog=byId('detail'), sheet=byId('sheet')
 const owner='yyiixxin-maker', github='https://github.com/'+owner, baseTitle=document.title
 const attr=' target="_blank" rel="noopener noreferrer"'
-const art=p=>'<span class="mini'+(p.ring?' ring':'')+'"><img loading="lazy" src="space/'+p.id+'.webp" alt=""></span>'
+const art=p=>'<span class="mini'+(p.ring?' ring':'')+'"><img loading="lazy" src="'+(p.id==='bridge-route'?'studio/emblem.webp':'space/'+p.id+'.webp')+'" alt=""></span>'
 const tags=tech=>'<div class="tags">'+tech.map(t=>'<span>'+t+'</span>').join('')+'</div>'
 const system=createOrrery(select)
-let filter='全部',returnView='map',timer
+let filter='全部',returnView='tour',timer
 let current=-1,dir=1
+const number=i=>String(i).padStart(2,'0')
+const journey=createJourney(system,select)
 function select(id){
   if(dialog.open){
     history.replaceState(null,'','#'+id)
@@ -70,7 +77,6 @@ function displayRows(){
  byId('profileLine').hidden=filter!=='全部'
 }
 const actions=byId('actions')
-const number=i=>String(i).padStart(2,'0')
 function project(p){
  const url=github+'/'+p.id
  const [path,label]=p.doc
@@ -86,7 +92,8 @@ function profile(){
  tags(['后端开发','信息检索','路径优化'])+
  '<p class="copy">我从商城后端做起，把下单、搜索和配送中遇到的问题做成可以复现的实验。</p>'+
  '<div class="featured">'+[projects[2],projects[1],projects[0]].map(p=>'<button data-slug="'+p.id+'">'+art(p)+p.name+'<small>'+p.theme+'</small></button>').join('')+'</div>'+
- '<p class="note">恒星是我的个人主页仓库，记录了技术栈、公开贡献和项目进展。每颗行星都藏着一个可以上手的实验。</p>'
+ '<p class="note">恒星是我的个人主页仓库，记录了技术栈、公开贡献和项目进展。每颗行星都有一个可以上手的实验。</p>'+
+ '<details class="credits"><summary>关于本站与素材</summary><p>YX-01 是为这座星系设计的虚构探测器，在 Blender 中建模。地球上的光线是配送主题的艺术演绎，实验采用虚构的澜湾市路网。</p><p>地球日景、夜景与云层来自 <a href="https://www.solarsystemscope.com/textures/"'+attr+'>Solar System Scope</a>，依 <a href="https://creativecommons.org/licenses/by/4.0/"'+attr+'>CC BY 4.0</a> 授权。本站对贴图进行了缩放、转码、调色与重新打光。</p><p>字体采用 Manrope 与 Noto Sans SC，依 SIL OFL 1.1 授权。</p></details>'
  actions.innerHTML='<a href="'+github+'/'+owner+'"'+attr+'>'+icon('github')+'主页仓库</a><a href="'+github+'"'+attr+'>GitHub 主页</a>'
  sheet.querySelectorAll('[data-slug]').forEach(b=>b.onclick=()=>select(b.dataset.slug))
 }
@@ -107,7 +114,7 @@ function go(d){
 }
 byId('prevProject').onclick=()=>go(-1)
 byId('nextProject').onclick=()=>go(1)
-byId('visit').onclick=()=>select(projects[0].id)
+byId('visit').onclick=()=>select('tour')
 window.addEventListener('keydown',e=>{
  if(!dialog.open||e.target.matches('input,textarea')||e.metaKey||e.ctrlKey||e.altKey)return
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(e.key==='ArrowRight'?1:-1)}
@@ -116,12 +123,14 @@ function render(){
  const name=location.hash.slice(1)
  const p=projects.find(p=>p.id===name)
  if(p||name==='about'){
+  journey.stop()
   document.body.classList.add('observing')
   const wasOpen=dialog.open
   const active=document.activeElement
   current=projects.indexOf(p)
+  if(current>=0&&returnView==='tour')journey.change(current,false)
   dialog.style.setProperty('--accent',p?.accent||'#ffcb84')
-  byId('back').querySelector('span').textContent=returnView==='map'?'返回星图':'返回列表'
+  byId('back').querySelector('span').textContent=returnView==='map'?'返回星图':returnView==='list'?'返回列表':'返回漫游'
   byId('counter').innerHTML=p?'<strong>'+number(current+1)+'</strong> / '+number(projects.length):'个人主页'
   ;[...moons.children].forEach((b,i)=>b.setAttribute('aria-current',String(i===current)))
   if(p)project(p);else profile()
@@ -138,17 +147,22 @@ function render(){
  if(dialog.open)dialog.close()
  current=-1
  document.body.classList.remove('observing')
- const list=name==='list'
+ const list=name==='list', full=name==='map', tour=!list&&!full
  document.title=baseTitle
- returnView=list?'list':'map'
+ returnView=list?'list':full?'map':'tour'
  document.body.classList.toggle('listing',list)
+ document.body.classList.toggle('roaming',tour)
  byId('listBtn').setAttribute('aria-pressed',list)
- byId('mapBtn').setAttribute('aria-pressed',!list)
- map.hidden=list;library.hidden=!list
+ byId('mapBtn').setAttribute('aria-pressed',full)
+ byId('tourBtn').setAttribute('aria-pressed',tour)
+ byId('modeName').textContent=list?'项目索引':'项目星系'
+ map.hidden=!full;library.hidden=!list
  const intro=document.querySelector('.intro')
  if(list)library.prepend(intro)
  else document.querySelector('main').prepend(intro)
- system.overview(list)
+ system.overview(!full)
+ if(tour)journey.start(name==='yx-01');else journey.stop()
+ if(name==='yx-01')document.title='YX-01 · '+owner
 }
 function hide(){
  byId('toast').textContent=''
@@ -161,7 +175,8 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();byId('back').click()})
 byId('bio').onclick=byId('profileLine').onclick=()=>select('about')
 byId('mapBtn').onclick=()=>{if(!map.hidden)system.reset();select('map')}
 byId('listBtn').onclick=()=>select('list')
-document.querySelector('.identity').onclick=()=>system.reset()
+byId('tourBtn').onclick=()=>{if(returnView==='tour')journey.reset();select('tour')}
+document.querySelector('.identity').onclick=()=>{system.reset();journey.change(0);journey.reset()}
 byId('share').onclick=async()=>{
  const status=byId('toast')
 
@@ -184,5 +199,30 @@ document.addEventListener('fullscreenchange',()=>{
  full.innerHTML=icon(small?'small':'full')
  full.setAttribute('aria-label',full.title=small?'退出全屏':'全屏')
 })
+// A fling can suppress a browser's compatibility mouse click on the next
+// stationary toolbar button. Handle only a single, short, in-bounds touch on
+// these controls, leaving scrolling lists, hyperlinks and pinch gestures native.
+function toolbarTap(b){
+  let start=null
+  b.addEventListener('touchstart',e=>{
+    const t=e.touches[0]
+    start=e.touches.length===1?{x:t.clientX,y:t.clientY,time:e.timeStamp}:null
+  },{passive:true})
+  b.addEventListener('touchmove',e=>{
+    const t=e.touches[0]
+    if(start&&(e.touches.length!==1||Math.hypot(t.clientX-start.x,t.clientY-start.y)>10))start=null
+  },{passive:true})
+  b.addEventListener('touchcancel',()=>start=null,{passive:true})
+  b.addEventListener('touchend',e=>{
+    const t=e.changedTouches[0],a=start
+    start=null
+    if(!a||e.touches.length||!e.cancelable||e.defaultPrevented||e.timeStamp-a.time>540)return
+    if(!b.contains(document.elementFromPoint(t.clientX,t.clientY)))return
+    e.preventDefault()
+    b.click()
+  },{passive:false})
+}
+document.querySelectorAll('.arrowKey,#close,#back,.deck button,#leave,#explore,.switch button,.toolbar button,#bio,#immersive,#recenter,#spin,#vessel,#parts button').forEach(toolbarTap)
 window.addEventListener('hashchange',render)
+document.body.classList.remove('starting')
 libraryView();render()
