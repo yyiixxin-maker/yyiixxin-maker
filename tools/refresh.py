@@ -8,6 +8,7 @@ from pathlib import Path
 OWNER = "yyiixxin-maker"
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = f"{OWNER}/{OWNER}"
+ASSETS = f"https://cdn.jsdelivr.net/gh/{PROFILE}@main/assets"
 QUERY = """
 query($login: String!, $start: DateTime!, $end: DateTime!) {
   user(login: $login) {
@@ -106,7 +107,7 @@ def main():
     markup = ['<p align="center">']
     for pair, filename in enumerate(["activity.svg", "pulls.svg"]):
         alt, svg = graphic(values, period, pair)
-        markup.append(f'  <a href="{live}"><img src="assets/{filename}" width="410" alt="{alt}"></a>')
+        markup.append(f'  <a href="{live}"><img src="{ASSETS}/{filename}" width="410" alt="{alt}"></a>')
         (ROOT / "assets" / filename).write_text(svg, encoding="utf-8", newline="\n")
     markup += ['</p>', '', f'<sub>{period} · 不含主页维护 · [实时贡献]({live})</sub>']
     snippet = "\n".join(markup)

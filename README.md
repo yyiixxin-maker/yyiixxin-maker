@@ -1,12 +1,12 @@
-<a href="https://yyiixxin-maker.github.io/bridge-route/"><img src="assets/routes.svg" width="100%" alt="yyiixxin-maker · 后端开发、信息检索与路径优化。点击查看 BridgeRoute 早班场景的 18 站配送路线"></a>
+<a href="https://yyiixxin-maker.github.io/bridge-route/"><img src="https://cdn.jsdelivr.net/gh/yyiixxin-maker/yyiixxin-maker@main/assets/routes.svg" width="100%" alt="yyiixxin-maker · 后端开发、信息检索与路径优化。点击查看 BridgeRoute 早班场景的 18 站配送路线"></a>
 
 我从商城后端做起，把下单、搜索和配送中遇到的问题做成可以复现的实验。
 
 ### 技术栈
 
 <p align="center">
-  <img src="assets/services.svg" width="410" alt="Java、Spring、MySQL、Redis、RabbitMQ、Vue">
-  <img src="assets/engineering.svg" width="410" alt="Python、PyTorch、Rust、WebAssembly、TypeScript、GitHub Actions">
+  <img src="https://cdn.jsdelivr.net/gh/yyiixxin-maker/yyiixxin-maker@main/assets/services.svg" width="410" alt="Java、Spring、MySQL、Redis、RabbitMQ、Vue">
+  <img src="https://cdn.jsdelivr.net/gh/yyiixxin-maker/yyiixxin-maker@main/assets/engineering.svg" width="410" alt="Python、PyTorch、Rust、WebAssembly、TypeScript、GitHub Actions">
 </p>
 
 ### 精选项目
@@ -33,8 +33,8 @@
 <!-- snapshot -->
 
 <p align="center">
-  <a href="https://github.com/yyiixxin-maker#js-contribution-activity-description"><img src="assets/activity.svg" width="410" alt="参与仓库 6，代码提交 12"></a>
-  <a href="https://github.com/yyiixxin-maker#js-contribution-activity-description"><img src="assets/pulls.svg" width="410" alt="发起 PR 7，已合并 PR 3"></a>
+  <a href="https://github.com/yyiixxin-maker#js-contribution-activity-description"><img src="https://cdn.jsdelivr.net/gh/yyiixxin-maker/yyiixxin-maker@main/assets/activity.svg" width="410" alt="参与仓库 6，代码提交 12"></a>
+  <a href="https://github.com/yyiixxin-maker#js-contribution-activity-description"><img src="https://cdn.jsdelivr.net/gh/yyiixxin-maker/yyiixxin-maker@main/assets/pulls.svg" width="410" alt="发起 PR 7，已合并 PR 3"></a>
 </p>
 
 <sub>2026.01.01 – 2026.12.27 · 不含主页维护 · [实时贡献](https://github.com/yyiixxin-maker#js-contribution-activity-description)</sub>

@@ -4,6 +4,7 @@
 - The wordmark and subtitle use [Space Grotesk](https://github.com/floriankarsten/space-grotesk), copyright 2020 The Space Grotesk Project Authors, under the [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/). They are static outlines. No font files are distributed.
 - The two stack strips use the original SVG marks in [Devicon v2.18.0](https://github.com/devicons/devicon/tree/v2.18.0/icons). Logos identify the tools used in these repositories. Trademarks belong to their respective owners.
 - Project screenshots link directly to the author's GitHub Pages demos.
+- The five SVG files are versioned in [assets](assets) and served via [jsDelivr](https://www.jsdelivr.com/). A cached image can take time to refresh after a new commit.
 - Contributions are sourced from [GitHub's contributions collection](https://docs.github.com/en/graphql/reference/objects#contributionscollection). The project snapshot excludes private repositories and maintenance of this profile. GitHub's live graph includes additional types of activity.
 
 ## Refreshing the project statistics
