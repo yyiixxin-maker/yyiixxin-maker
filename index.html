@@ -1,74 +1,98 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>项目星系 · yyiixxin-maker</title>
-  <meta name="description" content="旋转 yyiixxin-maker 的项目星系，探索城市配送、商城交易、信息检索、计算机图形学和系外行星观测。8 个可以动手试的 GitHub 项目。">
-  <meta name="theme-color" content="#060610">
-  <link rel="icon" href="./mark.svg" type="image/svg+xml">
-  <link rel="preload" as="image" href="./space/nebula.webp">
-  <link rel="stylesheet" href="./style.css">
-  <script defer src="./projects.js"></script>
-  <script defer src="./experiments.js"></script>
-  <script defer src="./orbit.js"></script>
-  <script defer src="./app.js"></script>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <title>项目星系 · yyiixxin-maker</title>
+ <meta name="description" content="飞近星球，探索 yyiixxin-maker 的 8 个交互实验，从城市配送、检索评测到系外行星观测。">
+ <meta name="theme-color" content="#070816">
+ <link rel="icon" href="./mark.svg" type="image/svg+xml">
+ <link rel="preload" as="image" href="./space/nebula.webp">
+ <link rel="stylesheet" href="./style.css?v=2">
+ <script defer src="./projects.js"></script>
+ <script defer src="./experiments.js"></script>
+ <script defer src="./lod.js?v=2"></script>
+ <script defer src="./material.js?v=2"></script>
+ <script defer src="./soft.js?v=2"></script>
+ <script defer src="./orbit.js?v=2"></script>
+ <script defer src="./app.js?v=2"></script>
 </head>
 <body>
-  <div id="sky" aria-hidden="true"></div>
-  <canvas id="stars" aria-hidden="true"></canvas>
-  <header class="mast">
-    <a class="identity" href="#map" aria-label="回到项目星系"><img src="./mark.svg" alt="">yyiixxin-maker</a>
-    <nav class="switch" aria-label="浏览方式">
-      <button id="mapBtn" aria-pressed="true"><i data-i="orbit"></i>星图</button>
-      <button id="listBtn" aria-pressed="false"><i data-i="list"></i>列表</button>
-    </nav>
-    <div class="about"><button id="bio">关于我</button>
-      <a class="github" href="https://github.com/yyiixxin-maker" rel="noopener noreferrer" target="_blank" aria-label="GitHub 主页"><i data-i="github"></i><span>GitHub</span></a>
-    </div>
-  </header>
-  <main>
-    <div class="intro">
-      <h1>项目星系</h1>
-      <p><strong>8</strong> 个项目 <b>·</b> <strong>5</strong> 种编程语言</p>
-    </div>
-    <section id="map" aria-label="可旋转的三维项目星图">
-      <div class="world" id="world">
-        <canvas id="orbits" aria-hidden="true"></canvas>
-        <button class="sun" id="sun" aria-label="恒星，查看 yyiixxin-maker 的个人主页仓库"><img src="space/sun.webp" alt="" draggable="false"><span>关于我</span></button>
-        <div id="planets"></div>
-      </div>
-      <div class="toolbar">
-        <button id="play" class="pill" aria-pressed="false" title="播放或暂停轨道运动"><i data-i="play"></i><span>自动公转</span></button>
-        <div class="guide" aria-hidden="true"><span><i data-i="drag"></i>拖动旋转</span><span><i data-i="mouse"></i>滚轮缩放</span><span><i data-i="tap"></i>点击星球</span></div>
-        <div class="mobileGuide">轻触星球探索</div>
-        <div class="tools">
-          <div class="combo">
-            <button id="minus" aria-label="缩小" title="缩小"><i data-i="minus"></i></button>
-            <button id="plus" aria-label="放大" title="放大"><i data-i="plus"></i></button>
-          </div>
-          <button id="reset" aria-label="复位视角" title="复位视角"><i data-i="reset"></i></button>
-          <button id="full" aria-label="全屏" title="全屏"><i data-i="full"></i></button>
-        </div>
-      </div>
-    </section>
-    <section id="library" hidden aria-label="仓库列表">
-      <div id="filters" role="group" aria-label="按技术筛选"></div>
-      <div id="rows"></div>
-      <button class="profile-line" id="profileLine"><img src="./mark.svg" alt="">个人主页仓库 <span>yyiixxin-maker</span></button>
-    </section>
-  </main>
-  <dialog id="detail" aria-label="项目详情">
-    <div class="panel">
-      <div class="panelTop">
-        <button id="share" title="复制链接" aria-label="复制链接"><i data-i="link"></i></button>
-        <button id="close" autofocus title="关闭" aria-label="关闭"><i data-i="close"></i></button>
-      </div>
-      <div id="sheet"></div>
-    </div>
-  </dialog>
-  <div role="status" id="toast"></div>
-  <noscript>请启用 JavaScript 探索星系，或直接查看 <a href="https://github.com/yyiixxin-maker">GitHub 主页</a>。</noscript>
+ <div id="sky" aria-hidden="true"></div>
+ <canvas id="stars" aria-hidden="true"></canvas>
+ <canvas id="orbits" aria-hidden="true"></canvas>
+ <canvas id="glScene" aria-hidden="true"></canvas>
+ <header class="mast">
+   <a class="identity" href="#map" aria-label="回到项目星系"><img src="./mark.svg" alt="">yyiixxin-maker</a>
+   <nav class="switch" aria-label="浏览方式">
+     <button id="mapBtn" aria-pressed="true"><i data-i="orbit"></i>星图</button>
+     <button id="listBtn" aria-pressed="false"><i data-i="list"></i>列表</button>
+   </nav>
+   <div class="about"><button id="bio">关于我</button>
+     <a class="github" href="https://github.com/yyiixxin-maker" rel="noopener noreferrer" target="_blank" aria-label="GitHub 主页"><i data-i="github"></i><span>GitHub</span></a>
+   </div>
+ </header>
+ <main>
+   <div class="intro">
+     <h1>项目星系</h1>
+     <p>8 个项目 <b>·</b> 5 种编程语言</p>
+     <button id="visit"><i data-i="ship"></i>开始漫游</button>
+   </div>
+   <section id="map" aria-label="可旋转的三维项目星图">
+     <div class="world" id="world">
+       <button id="sun" aria-label="恒星，查看 yyiixxin-maker 的个人主页"><span>关于我</span></button>
+       <div id="planets"></div>
+     </div>
+     <div class="toolbar">
+       <div class="transit"><button id="play" aria-pressed="false" title="播放或暂停轨道运动"><i data-i="play"></i><span>自动公转</span></button><button id="speed" aria-label="切换公转速度" title="切换公转速度">1×</button></div>
+       <div class="guide" aria-hidden="true"><span><i data-i="drag"></i>拖动旋转</span><span><i data-i="mouse"></i>滚轮缩放</span><span><i data-i="tap"></i>点击星球</span></div>
+       <div class="tools">
+         <div class="combo">
+           <button id="minus" aria-label="缩小" title="缩小"><i data-i="minus"></i></button>
+           <button id="zoom" title="恢复原始比例" aria-label="恢复原始比例">100%</button>
+           <button id="plus" aria-label="放大" title="放大"><i data-i="plus"></i></button>
+         </div>
+         <button id="reset" aria-label="复位视角" title="复位视角"><i data-i="reset"></i></button>
+         <button id="full" aria-label="全屏" title="全屏"><i data-i="full"></i></button>
+       </div>
+     </div>
+   </section>
+   <section id="library" hidden aria-label="仓库列表">
+     <div id="filters" role="group" aria-label="按技术筛选"></div>
+     <div id="rows"></div>
+     <button class="profile-line" id="profileLine"><img src="./mark.svg" alt="">个人主页仓库 <span>yyiixxin-maker</span></button>
+   </section>
+ </main>
+ <dialog id="detail" aria-labelledby="projectName">
+   <section id="observatory" aria-label="观察星球">
+     <div id="inspect" aria-label="拖动旋转星球，滚轮或双指缩放" tabindex="0"></div>
+     <button id="back"><i data-i="back"></i><span>返回星图</span></button>
+     <div class="viewerTools">
+       <button id="spin" aria-label="暂停自转" title="暂停自转" aria-pressed="true"><i data-i="pause"></i></button>
+       <label id="phase" title="改变光照角度"><i data-i="light"></i><input aria-label="光照角度" type="range" min="-135" max="135" step="1" value="-53"></label>
+       <button id="immersive" aria-label="沉浸观测" title="沉浸观测" aria-pressed="false"><i data-i="full"></i></button>
+       <button id="recenter" aria-label="重置星球视角" title="重置星球视角"><i data-i="restore"></i></button>
+     </div>
+     <div class="pilot">
+       <div id="lensName"></div><div class="hint"><i data-i="drag"></i>拖动星球转动视角</div>
+       <div class="dock">
+         <button id="prevProject" aria-label="上一个项目" title="上一个项目"><i data-i="back"></i></button>
+         <nav id="moons" aria-label="跳转到其他星球"></nav>
+         <button id="nextProject" aria-label="下一个项目" title="下一个项目"><i data-i="forward"></i></button>
+       </div>
+     </div>
+   </section>
+   <article class="panel">
+     <div class="panelTop">
+       <span id="counter"></span>
+       <button id="share" title="复制链接" aria-label="复制链接"><i data-i="link"></i></button>
+       <button id="close" autofocus title="关闭" aria-label="关闭"><i data-i="close"></i></button>
+     </div>
+     <div id="sheet"></div>
+     <div class="actions" id="actions"></div>
+   </article>
+   <div role="status" id="toast"></div>
+ </dialog>
+ <noscript>请启用 JavaScript 探索星系，或直接查看 <a href="https://github.com/yyiixxin-maker">GitHub 主页</a>。</noscript>
 </body>
 </html>
-
