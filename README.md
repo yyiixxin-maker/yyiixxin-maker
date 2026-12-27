@@ -33,11 +33,11 @@
 <!-- snapshot -->
 
 <p align="center">
-  <a href="https://github.com/yyiixxin-maker#js-contribution-activity-description"><img src="https://cdn.jsdelivr.net/gh/yyiixxin-maker/yyiixxin-maker@main/assets/activity.svg" width="410" alt="参与仓库 6，代码提交 12"></a>
-  <a href="https://github.com/yyiixxin-maker#js-contribution-activity-description"><img src="https://cdn.jsdelivr.net/gh/yyiixxin-maker/yyiixxin-maker@main/assets/pulls.svg" width="410" alt="发起 PR 7，已合并 PR 3"></a>
+  <a href="https://github.com/yyiixxin-maker#js-contribution-activity-description"><img src="https://cdn.jsdelivr.net/gh/yyiixxin-maker/yyiixxin-maker@83455f0eeadc1e6e1368a324cb380fc420fb4302/assets/activity.svg" width="410" alt="参与仓库 8，代码提交 22"></a>
+  <a href="https://github.com/yyiixxin-maker#js-contribution-activity-description"><img src="https://cdn.jsdelivr.net/gh/yyiixxin-maker/yyiixxin-maker@83455f0eeadc1e6e1368a324cb380fc420fb4302/assets/pulls.svg" width="410" alt="发起 PR 7，已合并 PR 3"></a>
 </p>
 
-<sub>2026.01.01 – 2026.12.27 · 不含主页维护 · [实时贡献](https://github.com/yyiixxin-maker#js-contribution-activity-description)</sub>
+<sub>2026.01.01 – 2026.12.27 · 不含主页维护 · [更新记录](https://github.com/yyiixxin-maker/yyiixxin-maker/actions/workflows/contributions.yml) · [实时贡献](https://github.com/yyiixxin-maker#js-contribution-activity-description)</sub>
 
 <!-- /snapshot -->
 
