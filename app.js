@@ -37,12 +37,14 @@ const owner='yyiixxin-maker', github='https://github.com/'+owner, baseTitle=docu
 const attr=' target="_blank" rel="noopener noreferrer"'
 const art=p=>'<span class="mini'+(p.ring?' ring':'')+'"><img loading="lazy" src="'+(window.thumbnailAtlas?.[p.id]||(p.id==='bridge-route'?'studio/emblem.webp':'space/'+p.id+'.webp'))+'" alt=""></span>'
 const tags=tech=>'<div class="tags">'+tech.map(t=>'<span>'+t+'</span>').join('')+'</div>'
+const film=createFlight()
 const system=createOrrery(select)
 let filter='全部',returnView='tour',timer
-let current=-1,dir=1
+let current=-1,dir=1,previousControl=null
 const number=i=>String(i).padStart(2,'0')
 const journey=createJourney(system,select)
 function select(id){
+  if(dialog.open&&location.hash==="#"+id)return
   if(dialog.open){
     history.replaceState(null,'','#'+id)
     render()
@@ -123,28 +125,35 @@ function render(){
  const name=location.hash.slice(1)
  const p=projects.find(p=>p.id===name)
  if(p||name==='about'){
+  if(!dialog.open){
+    previousControl=document.activeElement
+    dialog.inert=false
+  }
   journey.stop()
   document.body.classList.add('observing')
   const wasOpen=dialog.open
   const active=document.activeElement
   current=projects.indexOf(p)
   if(current>=0&&returnView==='tour')journey.change(current,false)
-  dialog.style.setProperty('--accent',p?.accent||'#ffcb84')
+  const renderPanel=()=>{
+    dialog.style.setProperty('--accent',p?.accent||'#ffcb84')
+    byId('counter').innerHTML=p?'<strong>'+number(current+1)+'</strong> / '+number(projects.length):'个人主页'
+    if(p)project(p);else profile()
+    sheet.scrollTop=0
+    if(dialog.open&&!active?.isConnected)byId('close').focus({preventScroll:true})
+  }
   byId('back').querySelector('span').textContent=returnView==='map'?'返回星图':returnView==='list'?'返回列表':'返回漫游'
-  byId('counter').innerHTML=p?'<strong>'+number(current+1)+'</strong> / '+number(projects.length):'个人主页'
   ;[...moons.children].forEach((b,i)=>b.setAttribute('aria-current',String(i===current)))
-  if(p)project(p);else profile()
   document.title=(p?p.name:'关于我')+' · '+owner
-  if(!wasOpen)dialog.showModal()
-  else if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
-    sheet.animate([{opacity:.18,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:290,easing:'ease-out'})
-  if(!wasOpen||!active?.isConnected)byId('close').focus({preventScroll:true})
-  sheet.scrollTop=0
+  if(!wasOpen){renderPanel();dialog.showModal()}
   system.setFocus(p?.id||'sun',dir)
+  if(wasOpen)film.swap(renderPanel)
+  if(!wasOpen||!active?.isConnected)byId('close').focus({preventScroll:true})
   dir=1
   return
  }
- if(dialog.open)dialog.close()
+ const closing=dialog.open
+ if(closing)dialog.close()
  current=-1
  document.body.classList.remove('observing')
  const list=name==='list', full=name==='map', tour=!list&&!full
@@ -163,6 +172,12 @@ function render(){
  system.overview(!full)
  if(tour)journey.start(name==='yx-01');else journey.stop()
  if(name==='yx-01')document.title='YX-01 · '+owner
+ if(closing&&name!=='yx-01'){
+   const target=previousControl?.isConnected&&previousControl!==document.body&&previousControl.getClientRects().length?
+     previousControl:tour?byId('explore'):full?byId('mapBtn'):byId('listBtn')
+   target.focus({preventScroll:true})
+   previousControl=null
+ }
 }
 function hide(){
  byId('toast').textContent=''
@@ -176,7 +191,7 @@ byId('bio').onclick=byId('profileLine').onclick=()=>select('about')
 byId('mapBtn').onclick=()=>{if(!map.hidden)system.reset();select('map')}
 byId('listBtn').onclick=()=>select('list')
 byId('tourBtn').onclick=()=>{if(returnView==='tour')journey.reset();select('tour')}
-document.querySelector('.identity').onclick=()=>{system.reset();journey.change(0);journey.reset()}
+document.querySelector('.identity').onclick=e=>{if(!byId('journey').hidden)e.preventDefault();system.reset();journey.change(0);journey.reset()}
 byId('share').onclick=async()=>{
  const status=byId('toast')
 
@@ -222,7 +237,7 @@ function toolbarTap(b){
     b.click()
   },{passive:false})
 }
-document.querySelectorAll('.arrowKey,#close,#back,.deck button,#leave,#explore,.switch button,.toolbar button,#bio,#immersive,#recenter,#spin,#vessel,#parts button').forEach(toolbarTap)
+document.querySelectorAll('.arrowKey,#close,#back,.deck button,#leave,#explore,.switch button,.toolbar button,#bio,#immersive,#recenter,#spin,#vessel,#parts button,#sound,#cruise,#prevProject,#nextProject').forEach(toolbarTap)
 window.addEventListener('hashchange',render)
 document.body.classList.remove('starting')
 libraryView();render()

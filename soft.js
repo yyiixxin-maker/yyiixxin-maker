@@ -161,14 +161,15 @@ function softwareOrrery(canvas) {
     s.light=b.light.slice()
   }
 
-  function render(bodies,now){
+  function render(bodies,now,flying=false){
     ctx.clearRect(0,0,canvas.width,canvas.height)
     for(const b of bodies){
       const {x,y,r}=b, extent=r*(b.ring?2.2:1)
       if(!(r>0)||b.opacity<=0||x+extent<0||x-extent>canvas.width||y+extent<0||y-extent>canvas.height) continue
       let s=cache.get(b.id)
       if(!s){s={};cache.set(b.id,s)}
-      const n=r>220&&b.focus>.6?576:r<32?64:r<52?100:r<80?144:r<128?216:r<176?304:384
+      const n=flying?(r<46?72:r<145?160:288)
+          :r>220&&b.focus>.6?576:r<32?64:r<52?100:r<80?144:r<128?216:r<176?304:384
       const moved=b.shadow||!s.light||abs(b.spin-s.spin)>.002||abs(b.pole-s.pole)>.001||
         abs(b.tilt-s.tilt)>.005||b.light.some((v,i)=>abs(v-s.light[i])>.006)
       if(s.n!==n||s.img!==(b.earth?.day||(b.image?.naturalWidth?b.image:null))||

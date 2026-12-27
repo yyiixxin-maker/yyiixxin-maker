@@ -15,3 +15,4 @@ Subsets for the portfolio. The original copyright and license notices are includ
 The six independent demos come from yyiixxin-maker's public repositories.
 https://github.com/yyiixxin-maker
 
+飞行音效 flyby.mp3 由 Sound 生成，经剪辑、转码后嵌入网页。默认静音，播放速度和声像随镜头变化。

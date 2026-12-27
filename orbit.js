@@ -23,12 +23,12 @@ function createOrrery(onSelect){
   const portraitOrbit=[[482,292],[482,85],[616,325],[482,21],[616,177],[352,220],[616,118],[616,265]]
   const landscape=[[353,219,133],[238,7,78],[497,265,94],[500,321,132],[451,55,105],[353,127,97],[596,19,93],[596,183,82]]
   const tilts=[.265,-.31,-.22,.4,-.31,.4,.51,.22,.04],poles=[.393,.32,.18,.32,.26,.32,.26,.22,.08]
-  let studio=false,wide=0,prior=null,previousFrame=null,listing=false,focus=-1,visible=-1,fly=0,switching=1,direction=1,last=0,loop=0,elapsed=0
+  let studio=false,wide=0,listing=false,focus=-1,visible=-1,last=0,loop=0,elapsed=0
   let W,H,cx,cy,S,base,tilt,mobile,portrait,short,ratio,footer,frame2d
   let yaw=0,pitch=0,zoom=1,goal=1,turn=0,velocity=0,playing=false,speed=1,hover=-1
   let mx=0,my=0,px=0,py=0,tx=0,ty=0,panX=0,panY=0
   let view={x:0,y:0,width:0,height:0},spinOn=!reduced.matches,rot=0,lean=0,velocity2=0,lens=1,lensAim=1,phase=-53
-  let dirty=true,still=true,starsMoved=true
+  let dirty=true
   const points=new Map()
   const bodies=[...projects,{id:'sun',accent:'#ffb447',name:'关于我'}].map((p,i)=>{
     let b=sun
@@ -49,12 +49,21 @@ function createOrrery(onSelect){
     b.onblur=leave
     const body={id:p.id,p,i,b,cap:b.firstElementChild,tilt:tilts[i],pole:poles[i],ring:i===3?1:i===4?2:0,light:[0,1,0],
       color:p.accent.slice(1).match(/../g).map(v=>parseInt(v,16)/255),spin:0,image:null,hot:0,opacity:1,focus:0}
+    function prepare(tex){
+      if(!glOn||document.hidden||!engine.prepare)return
+      const ready=()=>{if(glOn&&body.image===tex&&!film.active)engine.prepare?.(tex)}
+      if(window.requestIdleCallback)requestIdleCallback(ready,{timeout:450})
+      else setTimeout(ready,78)
+    }
     function loadSurface(src,large){
       const tex=new Image()
       tex.decoding='async'
       tex.onload=()=>{
         if(large===true||!body.image||(large==='medium'&&!body.detailed))body.image=tex
-        if(large===true){body.detailed=true;body.failures=0;body.retryAt=0}
+        if(large===true){
+          body.detailed=true;body.failures=0;body.retryAt=0
+          prepare(tex)
+        }
         if(listing)document.dispatchEvent(new Event('worldtexture'))
         wake()
       }
@@ -95,7 +104,65 @@ function createOrrery(onSelect){
     }).catch(()=>{if(!high)earthMaps(true);else earthHi=false})
   }
   earthMaps(false)
-  let opening=null,coverFrame=null
+  let coverFrame=null,sceneClock=0,sceneTime=0
+  function present(base,id,mode,skyPose){
+    const now=performance.now()
+    if(!reduced.matches)sceneClock+=min(.09,(now-sceneTime)*.001)
+    sceneTime=now
+    const v=film.project(base,id,mode,now,Math.round(W*ratio),Math.round(H*ratio),ratio,skyPose)
+    const g=frame2d
+    if(v.c){
+      if(!engine.gpuEffects)film.dust(g,v)
+      if(glOn)film.fragments(v,bodies[7].image)
+    }
+    for(const o of v.frame){
+      if(o.child||o.opacity<.003)continue
+      const m=bodies.find(b=>b.id===o.id)
+      const x=o.x/ratio,y=o.y/ratio,r=o.r/ratio
+      if(!m||x<-r*2.8||x>W+r*2.8||y<-r*2.8||y>H+r*2.8)continue
+      if(o.id==='sun'){
+        glow(g,x,y,r*3.9,'#ff721e',o.opacity*.53)
+        glow(g,x,y,r*1.98,'#ff9d18',o.opacity)
+        const streak=g.createLinearGradient(x-r*3.6,y,x+r*3.6,y)
+        streak.addColorStop(0,'#ff951900');streak.addColorStop(.5,'#ffa450ab');streak.addColorStop(1,'#ff951900')
+        g.fillStyle=streak
+        for(let j=0;j<5;j++){
+          g.globalAlpha=o.opacity*(.33/(1+j))
+          g.fillRect(x-3.5*r,y-.6-j*1.4,7*r,1.2+j*2.8)
+        }
+        g.globalAlpha=1
+      }else{
+        const hero=mode==='tour',earth=m.i===0
+        const scale=hero?(earth?2.12:2.58):(o.focus?2.53:2.45)
+        const intensity=hero?(earth?.35:.30):(.37+m.hot*.39)
+        glow(g,x,y,r*scale,earth?'#468dec':m.p.accent,intensity*o.opacity)
+      }
+    }
+    let frame=v.frame
+    if(glOn){
+      const density=engine.software?(film.active?.50:.84):1
+      const rw=Math.round(W*ratio*density),rh=Math.round(H*ratio*density)
+      if(screen.width!==rw||screen.height!==rh){screen.width=rw;screen.height=rh}
+      if(density!==1)frame=frame.map(o=>({...o,x:o.x*density,y:o.y*density,r:o.r*density}))
+    }
+    try{engine.render(frame,glOn?sceneClock:now/1000,v.c?v:null)}
+    catch(error){if(!glOn)throw error;software();resize();engine.render(v.frame,now/1000)}
+    if(!engine.gpuEffects)film.optics(v)
+    return v
+  }
+  const onMetered=()=>navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType)
+  let warmId=0,warmAt=-1
+  function warmNext(i){
+    if(warmAt===i||i<0||onMetered())return
+    warmAt=i
+    clearTimeout(warmId)
+    warmId=setTimeout(()=>{
+      if(document.hidden||onMetered()){warmAt=-1;return}
+      if(film.active){warmAt=-1;warmNext(i);return}
+      const next=bodies[(i+1)%projects.length]
+      if(next.i)next.refine()
+    },460)
+  }
   function cover(items,clock,px,py){
     if(!listing)return
     const frame=items.map(o=>{
@@ -104,15 +171,11 @@ function createOrrery(onSelect){
       return {...o,x:o.x*ratio,y:o.y*ratio,r:o.r*ratio,id:o.child&&!o.terrestrial?'moon':b.id,color:o.child?bodies[o.i].color:b.color,ring:b.ring,image:b.image,focus:1,earth:b.i===0?earth:null}
     })
     coverFrame=frame.findLast?.(o=>!o.child)||frame.filter(o=>!o.child).pop()
-    if(starsMoved||Math.abs(px)+Math.abs(py)>.001){
-      stars.style.transform='translate3d('+(px*13)+'px,'+(py*12)+'px,0)'
-      sky.style.transform='translate3d('+(px*6)+'px,'+(py*5)+'px,0) scale(1.04)'
-      starsMoved=false
-    }
+    if(coverFrame)warmNext(coverFrame.i)
     frame2d.clearRect(0,0,W,H)
-    for(const o of items)if(!o.child)glow(frame2d,o.x,o.y,o.r*(o.i===0?2.12:2.58),o.i===0?'#468dec':bodies[o.i].p.accent,(o.i===0?.35:.3)*o.opacity)
-    try{engine.render(frame,glOn?clock:performance.now()/1000)}
-    catch(error){if(!glOn)throw error;software();resize();engine.render(frame,performance.now()/1000)}
+    const out=present(frame,coverFrame?.id,'tour',[px*13,py*12,1.04,1])
+    const local=o=>o&&({...o,x:o.x/ratio,y:o.y/ratio,r:o.r/ratio})
+    return {...out,primary:local(out.primary),near:local(out.near)}
   }
   function lightPoint(g,x,y,a,r,c){
     const grad=g.createRadialGradient(x,y,0,x,y,r*8)
@@ -154,7 +217,7 @@ function createOrrery(onSelect){
       if(compact===view.mobile&&view.width&&view.height)return
     }
     const dockMode=matchMedia('(max-width:800px) and (orientation:portrait)').matches
-    view={x:r.x+r.width*.5,y:r.y+r.height*(dockMode?.478:.464),width:r.width,height:r.height,mobile:dockMode}
+    view={x:r.x+r.width*.5,y:r.y+r.height*(dockMode?.51:.464),width:r.width,height:r.height,mobile:dockMode}
   }
   function resize(){
     W=innerWidth;H=innerHeight;mobile=W<=760;portrait=W/H<1.04;short=H<=560&&!portrait
@@ -179,7 +242,9 @@ function createOrrery(onSelect){
       b.half=b.cap.offsetWidth/2||63
       b.ch=b.cap.offsetHeight/2||15
     }
-    measure();starsMoved=true;wake()
+    film.resize(Math.round(W*ratio),Math.round(H*ratio),!glOn||engine.software,engine.gpuEffects)
+    measure();wake()
+    if(listing)document.dispatchEvent(new Event('worldtexture'))
   }
   const camera=()=>{
     const a=base,ca=cos(a),sa=sin(a),e=clamp(.20,tilt+pitch,.95),depth=Math.sqrt(1-e*e)
@@ -266,20 +331,12 @@ function createOrrery(onSelect){
       }
     }
   }
-  // Pixel-space flight interpolates the camera target, keeping the surface in motion.
-  function capFor(o){
-    return min(view.height*(view.mobile?.298:.291),view.width*(o.ring?.205:.341))*lens
-  }
   function draw(moving){
-    const project=camera(),g=frame2d,u=ease(fly),fade=1-u
+    const project=camera(),g=frame2d
     const factor=portrait?min(W/680,H/1400):min(W/1440,H/888)
     const R=clamp(short?.46:mobile?.54:.64,factor,1.55)*zoom**.81
     const ox=cx+panX,oy=cy+panY
-    if(moving||starsMoved){
-      stars.style.transform='translate3d('+(px*17+sin(yaw)*28)+'px,'+(py*17+pitch*42)+'px,0) scale('+(1+.045*(zoom-1)+u*.23)+')'
-      sky.style.transform='translate3d('+(px*9+sin(yaw)*9)+'px,'+(py*10+pitch*20)+'px,0) scale('+(1.03+.022*zoom+u*.4)+')'
-      starsMoved=false
-    }
+    if(focus===-1){
     for(const o of bodies){
       const i=o.i
       let pos={x:ox,y:oy,k:1,z:0},size=(mobile?130:150)
@@ -294,96 +351,65 @@ function createOrrery(onSelect){
       const near=pos.k**.94
       o.r=max(mobile&&W<365?17:19,size*R*.5*near)*(portrait&&H<640?.81:mobile&&W<365?.9:1)*(1+.075*o.hot)
     }
-    if(moving&&focus===-1)positionLabels()
-    if(zoom>1.5 && focus===-1)for(const o of bodies){
+    if(moving&&!film.active)positionLabels()
+    if(zoom>1.5)for(const o of bodies){
       if(o.r*ratio>90 && o.x>-o.r && o.x<W+o.r && o.y>-o.r && o.y<H+o.r)o.refine()
     }
-    const target=bodies[visible]
-    const travel=target?1+3.6*u:1
-    const dx=target?(view.x-target.x)*u:0,dy=target?(view.y-target.y)*u:0
-    const frame=[]
-    const fullRedraw=moving||!still||dirty
-    if(fullRedraw){
-      g.clearRect(0,0,W,H)
-      if(!opening&&fade>.025)routes(project,fade**2,travel,target?{x:target.x-dx/(travel-1||1),y:target.y-dy/(travel-1||1)}:null)
-      if(!reduced.matches)for(const f of flares){
-        const lum=.5+.4*cos(elapsed*f.f*1.5+f.x*30)
-        lightPoint(g,W*f.x+px*f.f*24,H*f.y+py*f.f*28,lum,.3+f.f*.45,'#bbceff')
-      }
     }
-    for(const o of bodies){
-      const {i,id,z}=o,isSun=i===8,selected=visible===i
-      let x=o.x,y=o.y,r=o.r,opacity=1,spin=o.spin,pole=poles[i],at=tilts[i],focusWeight=0
-      const L=unit(ox-x,-(oy-y)+.095*S*220,120*S*zoom-z*S*zoom*.40)
-      let light=isSun?[0,0,1]:L
-      if(!isSun){
-        const p=clamp(.18,tilt+pitch,.96)
-        pole+=.65*(p-tilt)+.14*sin(yaw)
-        at+=.22*sin(yaw*.87)+.1*pitch
-      }
+    const frame=[]
+    const target=bodies[visible]
+    g.clearRect(0,0,W,H)
+    if(!target){
+      const fade=film.active?rampMap(film.current?.time||0):1
+      if(fade>.01)routes(project,fade,1,null)
+    }
+    if(!reduced.matches)for(const f of flares){
+      const lum=.5+.4*cos(elapsed*f.f*1.5+f.x*30)
+      lightPoint(g,W*f.x+px*f.f*24,H*f.y+py*f.f*28,lum,.3+f.f*.45,'#bbceff')
+    }
+    for(const o of target?[target]:bodies){
+      const {i,id,z}=o,isSun=i===8
+      let x=o.x,y=o.y,r=o.r,spin=o.spin,pole=poles[i],at=tilts[i],light
       if(target){
-        if(selected){
-          const areaWidth=lerp(view.width,W,wide),areaHeight=lerp(view.height,H,wide)
-          const cap=min(areaHeight*(view.mobile?.298:.291),areaWidth*(o.ring?.205:.341))
-          const size=cap*(isSun?.89:1)*lens
-          const shift=direction*(1-ease(switching))
-          x+=dx+shift*view.width*.32+(W*.5-view.x)*wide*u
-          y+=dy+(H*.465-view.y)*wide*u
-          r=lerp(r,size,u)*(1-.34*abs(shift))
-          at=lerp(at,tilts[i],u)
-          pole=lerp(pole,poles[i]+lean,u)
-          spin+=rot*u
-          focusWeight=u
-          opacity=1-abs(shift)*.91
-          const a=phase*rad
-          light=unit(lerp(L[0],sin(a),u),lerp(L[1],.32,u),lerp(L[2],cos(a),u))
-        }else{
-          x=target.x+dx+(x-target.x)*travel
-          y=target.y+dy+(y-target.y)*travel
-          r*=1+u*1.9
-          opacity=fade**2.5
+        const v=wide*wide*(3-2*wide)
+        const areaWidth=lerp(view.width,W,v),areaHeight=lerp(view.height,H,v)
+        const heightFactor=lerp(view.mobile?.472:.375,.39,v)
+        const widthFactor=lerp(view.mobile?(o.ring?.258:.412):(o.ring?.216:.435),o.ring?.222:.445,v)
+        const cap=min(areaHeight*heightFactor,areaWidth*widthFactor)
+        x=lerp(view.x,W*.5,v);y=lerp(view.y,H*.475,v)
+        r=cap*(isSun?.85:1)*lens
+        pole+=lean;spin+=rot
+        const a=phase*rad
+        light=isSun?[0,0,1]:unit(sin(a),.32,cos(a))
+      }else{
+        light=isSun?[0,0,1]:unit(ox-x,-(oy-y)+.095*S*220,120*S*zoom-z*S*zoom*.40)
+        if(!isSun){
+          const p=clamp(.18,tilt+pitch,.96)
+          pole+=.65*(p-tilt)+.14*sin(yaw)
+          at+=.22*sin(yaw*.87)+.1*pitch
         }
       }
       if(!i)spin+=1.995
-      if(opening&&u<1){
-        if(!selected)continue
-        x=lerp(opening.x/ratio,view.x,u)
-        y=lerp(opening.y/ratio,view.y,u)
-        r=lerp(opening.r/ratio,capFor(o),u)
-        at=lerp(opening.tilt,at,u)
-        pole=lerp(opening.pole,pole,u)
-        spin=opening.spin+u*Math.atan2(sin(spin-opening.spin),cos(spin-opening.spin))
-        light=unit(...light.map((v,j)=>lerp(opening.light[j],v,u)))
-      }
-      if(opacity<.003)continue
-      if(fullRedraw){
-        if(isSun){
-          glow(g,x,y,r*3.9,'#ff721e',opacity*.53)
-          glow(g,x,y,r*1.98,'#ff9d18',opacity)
-          let streak=g.createLinearGradient(x-r*3.6,y,x+r*3.6,y)
-          streak.addColorStop(0,'#ff951900');streak.addColorStop(.5,'#ffa450ab');streak.addColorStop(1,'#ff951900')
-          g.fillStyle=streak;g.globalAlpha=opacity
-          for(let j=0;j<5;j++){
-            g.globalAlpha=opacity*(.33/(1+j))
-            g.fillRect(x-3.5*r,y-.6-j*1.4,7*r,1.2+j*2.8)
-          }
-          g.globalAlpha=1
-        }else glow(g,x,y,r*(2.45+focusWeight*.32),o.p.accent,(.38+o.hot*.39)*opacity)
-      }
-      frame.push({id,earth:i===0?earth:null,x:x*ratio,y:y*ratio,r:r*ratio,z:selected&&u>.08?1000:z,ring:o.ring,spin,pole,tilt:at,focus:focusWeight,color:o.color,light,image:o.image,opacity})
+      frame.push({id,i,earth:i===0?earth:null,x:x*ratio,y:y*ratio,r:r*ratio,z:target?1000:z,ring:o.ring,spin,pole,tilt:at,focus:target?1:0,color:o.color,light,image:o.image,opacity:1})
     }
-    if(switching<1&&prior&&target&&prior.id!==target.id){
-      const shift=ease(switching)
-      frame.push({...prior,opacity:(1-shift)**1.5,x:prior.x-direction*shift*view.width*.45*ratio,r:prior.r*(1-shift*.45),z:890})
-    }
-    if(u>=1)opening=null
-    if(visible>=0)previousFrame=frame.find(b=>b.id===target.id)
     frame.sort((a,b)=>a.z-b.z)
-    try{engine.render(frame,glOn?elapsed:performance.now()/1000)}
-    catch(error){if(!glOn)throw error;software();engine.render(frame,performance.now()/1000)}
-    still=!moving
+    const flying=film.active
+    present(frame,target?.id,target?'detail':'map',[px*17+sin(yaw)*28,py*17+pitch*42,1.03+.022*zoom+(target?.4:0),1+.045*(zoom-1)+(target?.23:0)])
+    if(!target&&flying){
+      const v=film.current
+      if(v.c){
+        const positions=bodies.map(o=>[o.x,o.y,o.r])
+        for(const o of bodies){
+          const b=v.frame.find(f=>f.id===o.id&&!f.child)
+          if(b){o.x=b.x/ratio;o.y=b.y/ratio;o.r=b.r/ratio}
+        }
+        positionLabels()
+        for(const o of bodies)[o.x,o.y,o.r]=positions[o.i]
+      }else positionLabels()
+    }
     dirty=false
   }
+  function rampMap(t){return clamp(0,(t-.54)*2.3,1)**2}
   function wake(){
     dirty=true
     if(!loop&&!document.hidden&&!listing)loop=requestAnimationFrame(tick)
@@ -392,7 +418,7 @@ function createOrrery(onSelect){
     loop=0
     if(listing||document.hidden)return
     const dt=min(.088,(now-last)*.001)||.016
-    const fast=!!points.size||abs(velocity)>.005||abs(velocity2)>.005||abs(goal-zoom)>.001||fly!==Number(focus!==-1)||switching<1||dirty
+    const fast=!!points.size||abs(velocity)>.005||abs(velocity2)>.005||abs(goal-zoom)>.001||film.active||wide!==Number(studio)||dirty
     if(!fast&&now-last<(playing||focus!==-1?31:46)){
       if(!reduced.matches||playing||spinOn)loop=requestAnimationFrame(tick)
       return
@@ -401,7 +427,7 @@ function createOrrery(onSelect){
     const smooth=1-exp(-dt*10)
     let moving=dirty
     if(!reduced.matches)elapsed+=dt
-    if(playing&&focus<0){turn+=speed*dt*.068;moving=true}
+    if(playing&&focus<0&&!film.active){turn+=speed*dt*.068;moving=true}
     if(!points.size){
       if(abs(velocity)>.003){yaw+=velocity*dt;velocity*=exp(-dt*4.8);moving=true}
       if(abs(velocity2)>.003){rot+=velocity2*dt;velocity2*=exp(-dt*4.1);moving=true}
@@ -423,13 +449,7 @@ function createOrrery(onSelect){
       wide=studio?min(1,wide+jump/.36):max(0,wide-jump/.36)
       moving=true
     }
-    if(focus>=0&&fly<1){fly=min(1,fly+jump/.76);moving=true}
-    if(focus<0&&visible!==-1){
-      fly=max(0,fly-jump/.58)
-      if(!fly)visible=-1
-      moving=true
-    }
-    if(switching<1){switching=min(1,switching+jump/.46);moving=true}
+    if(film.active)moving=true
     draw(moving)
     if(moving||playing||!reduced.matches||(spinOn&&visible>=0)||dirty)loop=requestAnimationFrame(tick)
   }
@@ -462,6 +482,7 @@ function createOrrery(onSelect){
   }
   function interactive(area,closeup){
     area.addEventListener('pointerdown',ev=>{
+      if(film.active)film.skip()
       if(ev.button!==0)return
       if(!points.size)travel=0
       velocity=velocity2=0;lastDrag=performance.now()
@@ -542,26 +563,28 @@ function createOrrery(onSelect){
     wake()
   }
   function setFocus(id,dir){
-    opening=listing&&coverFrame?.id===id?coverFrame:null
-    if(listing&&!opening)fly=1
-    if(focus!==-1&&fly<1)fly=1
-    listing=false
     const next=bodies.findIndex(b=>b.id===id)
     if(next===-1)return
+    const opening=listing&&coverFrame?.id===id?coverFrame:null
+    const type=focus>=0&&focus!==next?'switch':opening?'land':!listing&&focus<0?'mapIn':null
+    if(type==='land')get('journey').hidden=false
+    film.launch(type,id,dir||1)
+    if(!film.active)get('journey').hidden=true
+    listing=false
     hover=-1
     points.clear()
     velocity=0
-    prior=previousFrame;switching=focus>=0&&next!==focus?0:1
-    direction=dir||1
     focus=visible=next
+    if(next<8)warmNext(next)
     if(next!==0||!earth)bodies[next].refine()
     if(next===0&&!earthHi&&!navigator.connection?.saveData)earthMaps(true)
     measure();recenter()
-    if(opening&&next!==0)bodies[next].spin=opening.spin
+    const source=film.current?.frame?.find(o=>o.id===id&&!o.child)
+    if(source&&(type==='land'||type==='mapIn'))bodies[next].spin=source.spin-(next===0?1.995:0)
     if(opening&&next===0){
-      bodies[next].spin=opening.spin-1.995
       phase=-107;get('phase').querySelector('input').value=phase
     }
+    if(film.active&&(type==='mapIn'||type==='land'))bodies[next].spin-=.346
     immersive(studio)
     get('lensName').textContent=bodies[next].p.name
     get('phase').hidden=next===8
@@ -585,12 +608,16 @@ function createOrrery(onSelect){
       preload.onerror=()=>{enhancing=false}
       document.head.append(preload)
     }
-    focus=-1;listing=showList;studio=false;wide=0;get('detail').classList.remove('expanded')
+    const prior=film.current?.mode
+    const isHome=document.body.classList.contains('roaming')
+    const type=focus<0?(!showList&&prior==='tour'&&coverFrame?'atlas':isHome&&prior==='map'?'resume':null)
+      :!showList?'mapOut':isHome&&focus!==8?'return':null
+    const id=type==='atlas'?coverFrame.id:type==='resume'?journey.id:bodies[focus]?.id
+    film.launch(type,id,-1)
+    focus=visible=-1;listing=showList;studio=false;wide=0;get('detail').classList.remove('expanded')
     points.clear();world.classList.remove('grabbing')
-    if(showList){fly=0;visible=-1;switching=1}
     if(showList&&document.body.classList.contains('listing'))coverFrame=null
-    opening=null
-    if(!showList)resize()
+    if(!showList){resize();wake()}
   }
   get('plus').onclick=()=>magnify(goal*1.22)
   get('minus').onclick=()=>magnify(goal/1.22)
@@ -632,8 +659,13 @@ function createOrrery(onSelect){
     }
     wake()
   })
+  reduced.addEventListener?.('change',()=>{
+    if(reduced.matches){play(false);spin(false);velocity=velocity2=0}
+    else if(focus>=0)spin(true)
+    wake()
+  })
   addEventListener('resize',resize)
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()})
   resize();play(false)
-  return {reset,overview,setFocus,immersive,cover,resize,get hardware(){return glOn},get quality(){return earth?.day.naturalWidth||0}}
+  return {reset,overview,setFocus,immersive,cover,resize,get lens(){return !!engine.gpuEffects},preload:i=>{if(i>0)bodies[i].refine()},get hardware(){return glOn},get quality(){return earth?.day.naturalWidth||0}}
 }

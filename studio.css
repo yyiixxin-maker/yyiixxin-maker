@@ -432,3 +432,101 @@ body:after{position:fixed;pointer-events:none;content:"";inset:0;z-index:1;backg
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* Camera movement and listening controls */
+#flightFX{position:fixed;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
+#sound{position:relative;color:#c0cbdc;flex:none;height:42px;width:26px;border-radius:30px}
+#sound svg{width:22px;height:22px}
+#sound::before{content:"";position:absolute;inset:0 -6px}
+#sound:hover,#sound[aria-pressed=true]{color:var(--gold)}
+#sound[aria-pressed=true] .mute{display:none}
+#cruise{
+  display:flex;gap:8px;align-items:center;margin:-9px 0 -9px 12px;padding:9px 4px 9px 12px;
+  color:#c4cedc;letter-spacing:.05em;font-size:clamp(13px,.95vw,17px);font-weight:520;line-height:20px;white-space:nowrap
+}
+#cruise:before{width:1px;height:1em;background:#a2adc354;content:'';margin-right:11px}
+#cruise svg{width:21px;height:21px;overflow:visible}
+#cruise circle{stroke:currentColor;fill:none;opacity:.58;stroke-width:1.33}
+#cruise path{fill:currentColor}
+#cruise #progressRing{transform-origin:center;transform:rotate(-90deg);stroke-width:2;opacity:1;stroke-dasharray:1;stroke-dashoffset:1}
+#cruise:hover,#cruise[aria-pressed=true]{color:#ffdb9c}
+#cruise[aria-pressed=false] .pause,#cruise[aria-pressed=true] .go{display:none}
+#detail .panel,#detail #back,#detail .viewerTools,#detail .pilot{animation:none}
+.hint{font-size:.87rem;color:#dce6f2;text-shadow:0 1px 5px #000,0 1px 22px #01030a}
+#detail .pilot{gap:11px}
+#detail .hint{display:none}
+#detail .dock{box-shadow:0 5px 24px #01050d3b}
+@media(max-height:672px) and (min-width:801px){#detail .dock{height:54px}}
+body[data-shot] .panel{backdrop-filter:none;opacity:var(--fade);transform:translate3d(calc(46px * (1 - var(--fade))),0,0)}
+body[data-shot] :is(.viewerTools,.pilot,#back){opacity:var(--edge)}
+body[data-shot="cross"] .lead,body[data-shot="return"] .lead{opacity:var(--fade);translate:calc(2.55vw * var(--slide)) 0}
+body[data-shot] #gestures{opacity:calc(var(--fade) * .86)}
+body[data-shot] :is(.reel,.mast){opacity:var(--edge);transition:none}
+body[data-shot="land"] #journey{opacity:var(--leave)}
+body[data-shot="land"] .lead{translate:calc(-2.1vw * (1 - var(--leave))) 0}
+body[data-shot="land"] :is(.mast,#gestures){opacity:var(--leave)}
+body[data-shot="land"] #vessel{translate:calc(7vw * (1 - var(--leave))) calc(6vh * (1 - var(--leave)))}
+body:is([data-shot="land"],[data-shot="mapIn"]) :is(.viewerTools,.pilot,#back){opacity:var(--enter)}
+body[data-shot="switch"] .panel,body[data-shot="land"] .panel,body[data-shot="mapIn"] .panel{will-change:transform,opacity}
+body[data-shot="mapOut"] :is(#planets,#sun,.toolbar,.intro,.mast){opacity:var(--enter);transition:none}
+body[data-shot="mapIn"] #planets,body[data-shot="mapIn"] #sun{opacity:0;transition:none}
+body[data-shot] :is(.viewerTools,#back,.dock){backdrop-filter:none}
+body[data-shot=return] #detail:not([open]),body[data-shot=mapOut] #detail:not([open]){
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(440px,38vw,600px);grid-template-rows:100%;
+  z-index:6;pointer-events:none;opacity:var(--leave)
+}
+body:is([data-shot=return],[data-shot=mapOut]) #detail:not([open]) :is(.panel,#back,.viewerTools,.pilot){opacity:1}
+body:is([data-shot=return],[data-shot=mapOut]) #detail:not([open]) .panel{transform:translateX(calc(27px * (1 - var(--leave))))}
+@media(max-width:800px) and (orientation:portrait){
+  body[data-shot=return] #detail:not([open]),body[data-shot=mapOut] #detail:not([open]){grid-template-columns:100%;grid-template-rows:38% minmax(0,1fr)}
+  body:is([data-shot=return],[data-shot=mapOut]) #detail:not([open]) .panel{transform:translateY(calc(27px * (1 - var(--leave))))}
+}
+@media(max-width:800px) and (orientation:landscape),(max-height:560px) and (orientation:landscape){
+  body[data-shot=return] #detail:not([open]),body[data-shot=mapOut] #detail:not([open]){grid-template-columns:47% 53%;--gap:8px}
+}
+body[data-occluded] :is(.lead .entry a,.actions a,.sample,.docLink,.credits,.featured,#companion){pointer-events:none}
+body[data-occluded] .lead #caption{pointer-events:none}
+body[data-shot="switch"] .panel{border-color:#dbe7f61a}
+body[data-shot] .targetName{opacity:0}
+body[data-shot="atlas"] :is(.intro,.toolbar,#planets,#sun),body[data-shot="resume"] :is(.lead,.reel,#gestures){opacity:var(--enter);transition:none}
+body[data-shot="atlas"] .mast,body[data-shot="resume"] .mast{opacity:1}
+body[data-shot="switch"] .pilot,body[data-shot="cross"] .reel{opacity:var(--edge)}
+body[data-shot] #journey .lead>*,body[data-shot] #detail .panel>*{transition:none}
+body[data-shot="land"] .reel,body[data-shot="land"] #gestures{opacity:var(--leave)}
+body[data-shot] #flightFX{contain:strict}
+#cruise span{letter-spacing:.05em;color:inherit}
+#detail #close{outline-offset:-2px}
+@media(hover:hover){
+  body[data-shot="cross"] .reel:hover,body[data-shot="switch"] .pilot:has(.dock:hover){opacity:max(.24,var(--edge))}
+}
+@media(max-width:1080px){
+ #cruise{margin-left:0;padding-left:5px}
+ #sound{width:21px}
+}
+@media(max-width:800px) and (orientation:portrait),(max-aspect-ratio:10/11){
+ #cruise{font-size:12px;margin-left:auto;padding-right:0;gap:6px}
+ #cruise:before{display:none}
+ #cruise svg{width:19px;height:19px}
+ #sound{height:36px;width:21px}#sound svg{width:20px;height:20px}
+ body[data-shot] .panel{transform:translate3d(0,calc(43px * (1 - var(--fade))),0)}
+ body[data-shot="cross"] .lead,body[data-shot="return"] .lead{translate:0 calc(15px * var(--slide))}
+}
+@media(max-height:640px) and (orientation:landscape),(max-width:800px) and (orientation:landscape){
+ #cruise{font-size:12px;padding-left:2px;gap:5px}#cruise svg{width:17px;height:17px}
+ #sound{height:29px;width:19px}#sound svg{width:18px;height:18px}
+}
+@media(max-width:375px){
+ .about{gap:10px}
+ #sound{width:20px}#sound svg{width:18px;height:18px}
+ .identity{font-size:14px}.identity img{width:27px}
+}
+@media(max-width:675px) and (orientation:landscape){
+ .about{gap:9px}.about .github{padding-left:9px}
+}
+@media(max-height:345px) and (orientation:landscape){
+ .lead .edition{display:flex;position:absolute;right:-43vw;top:-26px}
+ .lead .edition>:is(span,strong,b,i),#cruise:before{display:none}
+}
+@media(max-width:340px) and (orientation:portrait){.identity{font-size:13px;gap:4px}.about{gap:8px}.github{padding-left:9px}}
+
+body:is([data-shot="atlas"],[data-shot="mapOut"]) :is(#planets,#sun){opacity:var(--labels)}

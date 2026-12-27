@@ -47,6 +47,17 @@ function webglOrrery(canvas) {
       if(params.x>1.5)band=.34*gap(1.31,1.6,r,w)+.62*gap(1.67,1.93,r,w)+.42*gap(2.0,2.06,r,w)+.54*gap(2.17,2.188,r,w);
       return sat(band*(.76+.45*var+.095*sin(55.*r)+.05*sin(96.*r)));
     }
+    // Irregular convex core, ridges and freshly fractured faces in object space.
+    // The same distance field drives both the silhouette and the lighting.
+    float rock(vec3 q){
+      q*=vec3(1.03,1.44,1.18);
+      float s=length(q)-.835;
+      float ridges=.058*sin(q.x*6.2+q.y*3.)*cos(5.6*q.z-q.x)
+          +.038*sin(15.7*q.z+q.y*4.8)*sin(13.2*q.y+q.x*6.);
+      s=max(s,.82*(abs(dot(q,vec3(.66,.37,-.65))+.095)-.65));
+      s=max(s,.82*(abs(dot(q,vec3(-.42,-.84,-.34))+.07)-.74));
+      return s+ridges;
+    }
     void main(){
       float radius=length(pos);
       float px=1./disc.z;
@@ -57,6 +68,38 @@ function webglOrrery(canvas) {
       vec3 east=vec3(cos(a),sin(a),0.);
       vec3 north=vec3(-sin(a)*cos(b),cos(a)*cos(b),sin(b));
       vec3 towards=cross(east,north);
+      if(params.z==5.){
+        if(radius>1.)discard;
+        mat3 object=transpose(mat3(east,north,towards));
+        float a=pose.z;
+        object=mat3(cos(a),0.,sin(a),0.,1.,0.,-sin(a),0.,cos(a))*object;
+        vec3 p=object*vec3(pos,1.);
+        vec3 ray=object*vec3(0.,0.,-1.);
+        float h=0.;
+        float ed=max(.0022,.37*px);
+        for(int j=0;j<21;j++){
+          h=rock(p);
+          if(h<ed)break;
+          p+=h*.57*ray;
+        }
+        if(h>ed*2.)discard;
+        vec2 eps=vec2(max(.006,.33*px),0.);
+        vec3 n=normalize(vec3(rock(p+eps.xyy)-rock(p-eps.xyy),
+          rock(p+eps.yxy)-rock(p-eps.yxy),rock(p+eps.yyx)-rock(p-eps.yyx)));
+        vec2 local=p.xy*.49+p.z*.10+.5;
+        float lod=max(.0,log2(float(textureSize(albedo,0).x)*px*.23));
+        float rockAlb=textureLod(albedo,local,lod).g;
+        float dent=textureLod(albedo,local+vec2(.74*px,.32*px),lod).g;
+        vec3 N=normalize(transpose(object)*n+vec3(rockAlb-dent,(dent-rockAlb)*.32,.01)*2.4);
+        float lambert=dot(N,light);
+        float grit=.61+.76*rockAlb;
+        float grazing=pow(1.-sat(N.z),3.);
+        vec3 front=(vec3(.62,.57,.52)+.265*tint)*pow(sat(lambert+.02),.81);
+        vec3 rim=tint*(.14+.44*sat(lambert))*grazing;
+        vec3 dark=vec3(.037,.042,.067)+.14*tint*rockAlb;
+        frag=vec4(shoulder((front+rim+dark)*grit),1.)*pose.w;
+        return;
+      }
       float clipZ=sqrt(max(0.,1.-dot(pos,pos)));
       vec3 N=normalize(vec3(pos,clipZ));
       vec3 P=vec3(dot(N,east),dot(N,north),dot(N,towards));
@@ -228,15 +271,42 @@ function webglOrrery(canvas) {
     gl.generateMipmap(gl.TEXTURE_2D)
     textures.set(image,t)
   }
-  return {render(bodies,now){
+  // A software GL implementation rasterises close passes at a lower
+  // internal resolution. Project and label coordinates stay unchanged.
+  const debug=gl.getExtension('WEBGL_debug_renderer_info')
+  const software=debug&&/swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+  let lens=null
+  if(!software){
+    try{lens=flightLens(gl)}
+    catch(_){/* 2D overlays remain available on limited WebGL drivers. */}
+  }
+  let prime=null
+  if(lens){
+    prime=()=>{
+      if(gl.isContextLost()||document.hidden)return
+      const neutral={x:0,y:0,r:1,color:[0,0,0]}
+      const v={primary:neutral,near:neutral,c:{swap:false},power:0,flare:[0,0,0],
+        vx:0,vy:0,advance:0,turn:0}
+      gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,1,1)
+      lens(v,false);lens(v,true);gl.useProgram(program)
+      gl.disable(gl.SCISSOR_TEST)
+    }
+  }
+  return {software,gpuEffects:!!lens,prepare(image){
+    if(!image||textures.has(image)||gl.isContextLost())return
+    gl.activeTexture(gl.TEXTURE0)
+    bind(image)
+  },render(bodies,now,camera){
     gl.viewport(0,0,canvas.width,canvas.height)
+    if(prime){prime();prime=null}
     gl.clear(gl.COLOR_BUFFER_BIT)
+    if(lens&&camera){lens(camera,false);gl.useProgram(program)}
     gl.uniform2f(u.screen,canvas.width,canvas.height)
     gl.uniform1f(u.clock,now)
     for(const body of bodies){
       const {x,y,r,ring,spin,tilt,pole,opacity,light,color,id,image}=body
-      const kind=id==='moon'?4:id==='sun'?1:id==='llm-learning'||id==='mall-swarm-tradeflow'?2:id==='bridge-route'?3:0
-      const extent=ring?2.24:kind===1?2.0:1.35
+      const kind=id==='shard'?5:id==='moon'?4:id==='sun'?1:id==='llm-learning'||id==='mall-swarm-tradeflow'?2:id==='bridge-route'?3:0
+      const extent=kind===5?1.:ring?2.24:kind===1?2.0:1.35
       if(x<-extent*r||x>canvas.width+extent*r||y<-extent*r||y>canvas.height+extent*r||opacity<.002)continue
       const earth=kind===3&&body.earth
       if(earth){
@@ -253,5 +323,130 @@ function webglOrrery(canvas) {
       gl.uniform3fv(u.light,light)
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
     }
+    if(lens&&camera){lens(camera,true);gl.useProgram(program)}
   }}
+}
+
+// Two passes in the planet framebuffer. The same hardware depth ordering
+// places the stellar trails behind the planets and the optical flare in front.
+function flightLens(gl){
+  const p=gl.createProgram()
+  function shader(stage,src){
+    const s=gl.createShader(stage)
+    gl.shaderSource(s,src);gl.compileShader(s)
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+    gl.attachShader(p,s);gl.deleteShader(s)
+  }
+  const shared=`#version 300 es
+    precision highp float;
+    uniform vec4 lens, origin, edge, target;
+    uniform vec3 sourceColor, destination;
+    uniform float heading;
+    uniform int front;
+  `
+  shader(gl.VERTEX_SHADER,shared+`
+    out vec3 intensity;
+    out vec2 param;
+    flat out int kind;
+    highp float random(inout highp uint seed){
+      seed=seed*1664525u+1013904223u;
+      uint val=seed;
+      val=(val^(val>>16u))*0x7feb352du;
+      val=(val^(val>>15u))*0x846ca68bu;
+      return float(val^(val>>16u))/4294967296.;
+    }
+    void main(){
+      vec2 corner=vec2((gl_VertexID<<1)&2,gl_VertexID&2)-1.;
+      kind=gl_InstanceID;
+      param=corner;intensity=vec3(0.);
+      if(kind==0){gl_Position=vec4(corner,0.,1.);return;}
+      uint seed=uint(kind)*283u+867u;
+      float phase=6.2831853*random(seed);
+      float d=.101+pow(random(seed),.563)*1.56;
+      float z=.062+3.15*random(seed)-origin.z;
+      if(z<.055||z>2.94){gl_Position=vec4(2.,2.,0.,1.);return;}
+      float m=pow(random(seed),4.);
+      float ratio=sqrt(lens.x/lens.y);
+      vec2 base=d*vec2(cos(phase)*ratio,sin(phase)/ratio);
+      float hand=heading==0.?-.25:heading;
+      base+=vec2(-hand*(origin.z-.9)*.15,.115*sin(origin.z*1.55));
+      float ca=cos(origin.w),sa=sin(origin.w);
+      float f=lens.z*.99/z;
+      vec2 u=mat2(ca,sa,-sa,ca)*base*f;
+      float vel=(heading==0.?.051:.097)*pow(edge.w,1.5)+.004;
+      vec2 tail=u*(vel/(z+vel))+vec2(u.y,-u.x)*origin.w*.093+vel*f*vec2(-hand*.11,.03);
+      float w=lens.w*(.83+1.11*m)*(1.+min(1.63,.092/z));
+      vec2 perpendicular=normalize(vec2(-tail.y,tail.x)+1.e-5);
+      vec2 pixel=origin.xy+u-tail*(.5-.5*corner.x)+perpendicular*corner.y*w;
+      gl_Position=vec4((pixel/lens.xy*2.-1.)*vec2(1.,-1.),0.,1.);
+      vec3 hue=vec3(.6,.76,1.);
+      if(kind%5==1)hue=vec3(1.,.85,.61);
+      if(kind%5==2||kind%5==3)hue=vec3(.87,.94,1.);
+      intensity=hue*edge.w*(.347+.774*m)*(1.-smoothstep(1.2,2.93,z));
+    }`)
+  shader(gl.FRAGMENT_SHADER,shared+`
+    in vec3 intensity;
+    in vec2 param;
+    flat in int kind;
+    out vec4 frag;
+    float spot(float a){return exp(-6.58*a*a-2.15*a);}
+    float core(float d){return 1./(1.+d*d*46.)*max(0.,1.-d);}
+    void main(){
+      if(kind>0){
+        frag=vec4(intensity*smoothstep(.0,.91,1.-abs(param.y))*(.23+.77*smoothstep(-1.,.76,param.x)),0.);
+        return;
+      }
+      vec2 pixel=vec2(gl_FragCoord.x,lens.y-gl_FragCoord.y);
+      float w=max(lens.x,lens.y);
+      float S=lens.z;
+      if(front==0){
+        vec2 uv=(pixel-origin.xy)/S;
+        float q=-.275+origin.w;
+        vec2 ray=mat2(cos(q),-sin(q),sin(q),cos(q))*uv*S/lens.x;
+        vec3 sky=destination*(.28*spot(length(uv)/.678)+.17*spot(length(ray*vec2(1.,10.))/.73));
+        sky+=vec3(.146,.196,.23)*core(length(ray*vec2(1.,66.))/.342);
+        frag=vec4(sky*edge.w*abs(heading),0.);return;
+      }
+      float radius=length(pixel-lens.xy*vec2(.5,.46));
+      float shade=.823*edge.w*smoothstep(.258*S,.568*length(lens.xy),radius);
+      vec2 u=pixel-edge.xy;
+      float d=length(u)/S;
+      vec3 light=sourceColor*(.321*spot(d/.884));
+      light+=vec3(.43,.615,1.)*(.41*spot(d/.362));
+      light+=vec3(1.,.723,.45)*(.751*spot(d/.159));
+      light+=vec3(1.,.963,.92)*(.972*spot(d/.067)+core(d/.047));
+      light+=vec3(.591,.776,1.)*(.846*spot(length(u*vec2(1.,83.3))/(w*.716)));
+      light+=vec3(1.,.97,.851)*core(length(u*vec2(1.,272.))/(w*.62));
+      vec2 mid=lens.xy*.5-edge.xy;
+      light+=vec3(.051,.092,.139)*core(length(u-mid*1.33)/(.032*S));
+      light+=vec3(.094,.047,.023)*spot(length(u-mid*1.59)/(.154*S));
+      light+=vec3(.062,.081,.144)*spot(length(u-mid*1.83)/(.078*S));
+      light*=edge.z*.84;
+      vec2 a=pixel-target.xy+target.z*vec2(.755,.656);
+      float h=length(a)/max(1.,target.z);
+      vec3 key=vec3(.635,.853,1.)*.48*spot(h/.79)+vec3(.934,.925,.821)*spot(h/.17);
+      key+=vec3(.30,.414,.57)*core(length(a*vec2(1.,82.))/(S*.51));
+      light+=key*target.w;
+      frag=vec4(light+shade*vec3(.003,.012,.031),shade);
+    }`)
+  gl.linkProgram(p)
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
+  const u={}
+  for(const name of ['lens','origin','edge','target','sourceColor','destination','heading','front'])u[name]=gl.getUniformLocation(p,name)
+  return function(v,front){
+    const {width:w,height:h}=gl.canvas,S=Math.min(w,h)
+    const {c,power,primary:b,near,flare}=v
+    gl.useProgram(p)
+    if(!front){
+      gl.uniform4f(u.lens,w,h,S,Math.min(2.25,Math.max(.77,S/797)))
+      gl.uniform4f(u.origin,v.vx,v.vy,v.advance,v.turn)
+      gl.uniform4f(u.edge,flare[0],flare[1],flare[2],power)
+      gl.uniform4f(u.target,b.x,b.y,b.r,c.swap?Math.exp(-(((v.time-.71)/.118)**2)):0)
+      gl.uniform3fv(u.sourceColor,near.color)
+      gl.uniform3fv(u.destination,b.color)
+      gl.uniform1f(u.heading,c.swap?c.sign:0)
+    }
+    gl.uniform1i(u.front,front?1:0)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,front?1:Math.min(2100,Math.round(1180+w*h/1550)))
+  }
 }

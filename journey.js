@@ -4,7 +4,7 @@ function createJourney(system,select){
  const get=id=>document.getElementById(id)
  const box=get('journey'),hit=get('globe'),craft=get('vessel'),still=get('firstLight')
  const canvas=get('signals'),ctx=canvas.getContext('2d')
- const strip=get('strip'),text=get('caption'),lead=box.querySelector('.lead')
+ const strip=get('strip'),cruise=get('cruise'),meter=get('progressRing')
  const {sin,cos,PI,hypot,exp,min,max,abs,round,sqrt}=Math
  const tau=PI*2,rad=PI/180
  const clamp=(a,n,b)=>max(a,min(n,b)),ease=x=>x*x*(3-2*x),lerp=(a,b,s)=>a+(b-a)*s
@@ -53,10 +53,10 @@ function createJourney(system,select){
    }
    return v
  })
- let index=0,W,H,R,X,Y,fold,dpr,sw,sh,previous=null,clock=0,time=0,timer=0
+ let index=0,W,H,R,X,Y,fold,dpr,sw,sh,clock=0,time=0,timer=0
  let slope=0,turn=0,z=1,zTarget=1,lift=0,spin=0,velocity=0,speed=0
  let dx=0,dy=0,mx=0,my=0,travel=0,down=0,then=0
- let active=false,hot=false,over=false,switching=1,sign=1,dirty=true,until=0,swipe=null,phase=0
+ let active=false,hot=false,over=false,guided=false,nextAt=0,dirty=true,until=0,swipe=null,phase=0
  let swipedAt=0,follow=0,quality=0,view=null
  const points=new Map()
  const pilot=createCraft(wake)
@@ -73,6 +73,9 @@ function createJourney(system,select){
      const j=e.key==='Home'?0:e.key==='End'?projects.length-1:(i+(e.key==='ArrowLeft'?-1:1)+projects.length)%projects.length
      change(j);buttons[j].focus({preventScroll:true})
    })
+   const prewarm=()=>{if(!navigator.connection?.saveData)system.preload(i)}
+   b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')prewarm()})
+   b.addEventListener('focus',prewarm)
    strip.appendChild(b)
    return b
  })
@@ -111,7 +114,7 @@ function createJourney(system,select){
    get('explore').setAttribute('aria-label','探索项目 '+p.name)
    hit.setAttribute('aria-label','旋转星球或进入 '+p.name)
    box.style.setProperty('--p',p.accent)
-   for(const [i,b] of buttons.entries())b.setAttribute('aria-current',String(index===i))
+
  }
  function reset(){
    slope=turn=spin=velocity=lift=0
@@ -119,35 +122,48 @@ function createJourney(system,select){
    zTarget=1;speed=0
    until=clock+.46;wake()
  }
- function change(i,animate=true,dir=0){
-   if(i===index)return
-   sign=dir||Math.sign(i-index)
-   previous=view&&{...view}
-   switching=animate&&!reduced.matches&&active?0:1
-   index=i;phase=0;reset();z=1;theta=t0[i];angular=0;captured=moonHover=false;holdUntil=0;fill()
-   if(active)align(animate)
-   if(switching===0){
-     for(const [j,a] of [...text.children].entries()){
-       a.getAnimations().forEach(x=>x.cancel())
-       a.animate([{opacity:.03,transform:'translate3d(0,'+sign*16+'px,0)',filter:'blur(3px)'},{opacity:1,transform:'none',filter:'blur(0px)'}],{duration:420,delay:j*44,easing:'cubic-bezier(.2,.65,.21,1)',fill:'backwards'})
-     }
+ function setGuided(on){
+   guided=on
+   cruise.setAttribute('aria-pressed',String(on))
+   const name=on?'暂停漫游':'自动漫游'
+   cruise.setAttribute('aria-label',name)
+   cruise.title=cruise.querySelector('span').textContent=name
+   meter.style.strokeDashoffset=1
+   if(on){
+     if(!film.active)step(1,true)
+     nextAt=performance.now()/1000+(reduced.matches?5.7:7.1)
    }
    wake()
  }
- function step(k){change((index+k+projects.length)%projects.length,true,k)}
+ cruise.onclick=()=>setGuided(!guided)
+ function manual(){if(guided)setGuided(false)}
+ window.addEventListener('pointerdown',e=>{if(!e.target.closest('#cruise,#sound'))manual()},true)
+ window.addEventListener('wheel',manual,{capture:true,passive:true})
+ window.addEventListener('keydown',e=>{if(!e.target.closest('#cruise,#sound'))manual()},true)
+ function change(i,animate=true,dir=0,auto=false){
+   if(i===index)return
+   if(!auto)manual()
+   const sign=dir||Math.sign(i-index)
+   if(animate&&active)film.launch('cross',projects[i].id,sign,auto)
+   index=i;phase=0;reset();z=1;theta=t0[i];angular=0;captured=moonHover=false;holdUntil=0
+   for(const [j,b] of buttons.entries())b.setAttribute('aria-current',String(index===j))
+   if(animate&&active)film.swap(fill);else fill()
+   if(active){align(animate);system.preload(i)}
+   wake()
+ }
+ function step(k,auto=false){change((index+k+projects.length)%projects.length,true,k,auto)}
  function open(){select(projects[index].id)}
  get('older').onclick=()=>step(-1);get('newer').onclick=()=>step(1)
  get('explore').onclick=open
  function pose(){
    const ring=projects[index].ring
-   const light=key[index],a=ease(switching)
+   const light=key[index]
    const r0=ring?(fold?.637:min(.661,W*.133/R)):1
-   const shift=1-a
-   const x=X+dx*R*.028+sign*shift*R*.80
-   const y=Y+dy*R*.026+shift*R*.04
-   const r=R*z*r0*(1-.24*shift)*(1+lift*.019)
+   const x=X+dx*R*.028
+   const y=Y+dy*R*.026
+   const r=R*z*r0*(1+lift*.019)
    const poleAngle=pole[index]+slope+dy*.024
-   return {i:index,x,y,r,light,opacity:a,tilt:tilt[index]+dx*.03,pole:poleAngle,spin:longitudes[index]+turn+spin}
+   return {i:index,x,y,r,light,opacity:1,tilt:tilt[index]+dx*.03,pole:poleAngle,spin:longitudes[index]+turn+spin}
  }
  function haze(g,x,y,r,color,strength=1){
    const v=g.createRadialGradient(x,y,0,x,y,r)
@@ -386,32 +402,40 @@ function createJourney(system,select){
    ctx.restore()
  }
  function paint(dt,full){
-   const o=view=pose(),frames=[]
-   if(previous&&switching<1){
-     const v=ease(switching),c={...previous,x:previous.x-sign*v*.93*R,r:previous.r*(1-.32*v),opacity:(1-v)**1.43}
-     frames.push(c)
-   }
-   const m=secondary(o)
+   const o=view=pose(),m=secondary(o)
    if(m)o.shadow=m.offset
-   moonControl(o,m)
-   frames.push(o)
-   const scene=frames.slice()
+   const scene=[o]
    if(m&&!m.hide){
-      if(m.z>=0)scene.push(m);else scene.splice(scene.length-1,0,m)
+      if(m.z>=0)scene.push(m);else scene.unshift(m)
    }
-   system.cover(scene,clock,dx,dy)
+   const lens=system.cover(scene,clock,dx,dy)
+   if(!lens)return
+   const {primary:b,near,depart,arrive}=lens
    ctx.clearRect(0,0,W,H)
-   for(const f of frames)if(f.opacity>.01)decorate(f)
-   const rr=o.r*(projects[index].ring?1.16:1)
-   hit.style.cssText='left:'+(o.x-rr)+'px;top:'+(o.y-rr)+'px;width:'+rr*2+'px;height:'+rr*2+'px'
-   const a=frames.find(f=>f.i===0)
+   const state=lens.c
+   const shown=state?{...b,opacity:arrive}:o
+   moonControl(shown,m)
+   if(state&&near?.i===0&&depart>.001)decorate({...near,opacity:depart})
+   if(arrive>.001){
+      if(state){
+        ctx.save();ctx.globalAlpha=arrive;rimLight(ctx,shown)
+        if(!index){orbital(ctx,shown);routeNetwork(ctx,shown)}
+        else if(m)trackMoon(ctx,shown,{...m,r:m.r*b.r/o.r})
+        ctx.restore()
+      }else decorate(o)
+   }
+   const pick=state&&state.swap?b:o
+   const rr=pick.r*(projects[index].ring?1.16:1)
+   hit.style.cssText='left:'+(pick.x-rr)+'px;top:'+(pick.y-rr)+'px;width:'+rr*2+'px;height:'+rr*2+'px'
+   const a=!index?shown:near?.i===0&&depart>.001?{...near,opacity:depart}:null
    craft.hidden=!a
    if(a){
      const t=cos(clock*.238),u=sin(clock*.238)
-     const at=clamp(.83,a.r/R,1.16)
-     const x=X+R*.726*at
-     const y=Y+R*.639*at
-     const s=at
+     const at=clamp(.83,o.r/R,1.16)
+     const dxFly=state?a.x-o.x:0,dyFly=state?a.y-o.y:0
+     const x=X+R*.726*at+dxFly*1.34
+     const y=Y+R*.639*at+dyFly*1.33
+     const s=state?max(.1,a.r/R):at
      craft.style.transform='translate3d('+(x-sw*.5)+'px,'+(y-sh*.5)+'px,0) scale('+s+')'
      if(!pilot.active)get('instrument').style.transform='translate('+(R*(.038*t-dx*.041))+'px,'+(R*(.042*u-dy*.047))+'px) scale('+(1+follow*.083)+')'
      craft.style.opacity=a.opacity;craft.inert=a.opacity<.86
@@ -430,7 +454,7 @@ function createJourney(system,select){
    timer=0
    if(!active||document.hidden||pilot.active)return
    const dt=clamp(.001,(now-time)/1000,.085)
-   const quick=points.size||captured||abs(angular)>.014||abs(velocity)>.02||abs(speed)>.02||abs(z-zTarget)>.002||switching<1||abs(lift-Number(hot))+abs(follow-Number(over))>.01||abs(dx-mx)+abs(dy-my)>.004
+   const quick=points.size||captured||abs(angular)>.014||abs(velocity)>.02||abs(speed)>.02||abs(z-zTarget)>.002||film.active||guided||abs(lift-Number(hot))+abs(follow-Number(over))>.01||abs(dx-mx)+abs(dy-my)>.004
    const force=dirty||quality!==system.quality
    if(!force&&now-time<(quick?13:system.hardware?32:54)){
      timer=requestAnimationFrame(animate);return
@@ -438,6 +462,12 @@ function createJourney(system,select){
    dirty=false;time=now
    const move=reduced.matches?1:1-exp(-dt*8.6)
    if(!reduced.matches)clock+=dt
+   if(guided){
+     const duration=reduced.matches?5.7:7.1
+     const now=performance.now()/1000
+     meter.style.strokeDashoffset=clamp(0,(nextAt-now)/duration,1)
+     if(now>=nextAt){step(1,true);nextAt=now+duration}
+   }
    if(index&&!captured){
       theta+=dt*angular
       angular*=exp(-2.62*dt)
@@ -455,7 +485,6 @@ function createJourney(system,select){
    dx=lerp(dx,mx,move);dy=lerp(dy,my,move)
    lift=lerp(lift,Number(hot),move);follow=lerp(follow,Number(over),move)
    z=lerp(z,zTarget,move)
-   if(switching<1)switching=min(1,switching+(reduced.matches?1:dt/.65))
    paint(dt,force)
    if((!reduced.matches||quick||!box.classList.contains('painted')||quality<2048&&performance.now()-down<9000)&&!timer)timer=requestAnimationFrame(animate)
  }
@@ -471,6 +500,7 @@ function createJourney(system,select){
  craft.onpointerleave=()=>{over=false;wake()}
  hit.onpointerdown=e=>{
    if(e.button!==0)return
+   if(film.active){film.skip();wake()}
    if(!points.size)travel=0
    hit.setPointerCapture(e.pointerId);points.set(e.pointerId,{x:e.clientX,y:e.clientY})
    velocity=speed=0;then=performance.now()
@@ -536,30 +566,30 @@ function createJourney(system,select){
    if(e.key==='End')change(projects.length-1)
    if(e.key==='+'||e.key==='=')zoom(1.13)
    if(e.key==='-')zoom(.88)
-   if(e.key==='Escape')reset()
+   if(e.key==='Escape'){film.skip();reset()}
  })
  function start(probe=false){
    if(!probe&&pilot.active)pilot.close()
-   if(probe&&!active)change(0,false)
+   if(probe){manual();film.skip();if(!active)change(0,false)}
    box.hidden=false;active=true;over=hot=false
    down=performance.now()
    if(!box.classList.contains('painted')&&!index)document.body.classList.add('preparing')
-   previous=null;switching=1
    layout();wake()
    if(probe&&!pilot.active){paint(0,true);pilot.open()}
  }
  function stop(){
-   active=false;pilot.close()
+   active=false;manual();pilot.close()
    if(timer){cancelAnimationFrame(timer);timer=0}
    box.hidden=true;document.body.classList.remove('preparing')
    points.clear();hit.classList.remove('dragging');over=hot=moonHover=captured=false;moon.classList.remove('dragging')
  }
  addEventListener('resize',layout)
- document.addEventListener('visibilitychange',wake)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)manual();else wake()})
  document.addEventListener('worldtexture',wake)
  reduced.addEventListener?.('change',wake)
  document.fonts.ready.then(()=>{if(active)layout()})
+ buttons[0].setAttribute('aria-current','true')
  fill()
- return {start,stop,change,reset}
+ return {start,stop,change,reset,get id(){return projects[index].id}}
 }
 
