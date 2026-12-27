@@ -9,7 +9,7 @@
 
 ## Refreshing the project statistics
 
-Use [Refresh contribution cards](https://github.com/yyiixxin-maker/yyiixxin-maker/actions/workflows/contributions.yml) on `main` to refresh the public profile. The job uses the repository's temporary `GITHUB_TOKEN`. It needs no personal access token. It only publishes after the tests and the entire GitHub query succeed.
+[Refresh contribution cards](https://github.com/yyiixxin-maker/yyiixxin-maker/actions/workflows/contributions.yml) runs daily on `main` at 00:17 UTC (08:17 in Beijing). GitHub may queue a scheduled run later than the target time. To retry immediately, choose **Run workflow** on `main`. The job uses the repository's temporary `GITHUB_TOKEN`. It needs no personal access token. It only publishes after the tests and the entire GitHub query succeed.
 
 The action commits new SVGs only when a count or the reporting year changes. The README links to the exact revision containing both images, so a stale branch cache cannot mix an old image with new numbers. The date records the latest successful query. Repeating a run on the same UTC day with identical data produces no commit. The job uses a normal push and cannot force its changes over concurrent edits.
 

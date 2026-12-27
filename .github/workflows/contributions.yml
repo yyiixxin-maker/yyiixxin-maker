@@ -2,6 +2,9 @@ name: Refresh contribution cards
 
 on:
   workflow_dispatch:
+  schedule:
+    # 00:17 UTC is 08:17 in Beijing.
+    - cron: '17 0 * * *'
 
 permissions: {}
 
