@@ -1,0 +1,43 @@
+name: Refresh contribution cards
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: profile-contribution-cards
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'yyiixxin-maker/yyiixxin-maker' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Test the counter and snapshot updates
+        run: python3 -B -m unittest discover -s tests -v
+
+      - name: Build cards and pin their exact Git revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -B tools/refresh.py --commit
+
+      - name: Publish the complete snapshot
+        run: |
+          if git diff --quiet origin/main HEAD; then
+            echo 'The snapshot is already current.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            git push origin HEAD:refs/heads/main
+            echo 'Published the updated contribution snapshot.' >> "$GITHUB_STEP_SUMMARY"
+          fi

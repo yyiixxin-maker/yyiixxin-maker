@@ -9,7 +9,11 @@
 
 ## Refreshing the project statistics
 
-Run `python3 tools/refresh.py` with Python 3.10+ and an authenticated [GitHub CLI](https://cli.github.com/). Review the two generated SVGs and the README diff before committing. The script only reads GitHub and writes local files.
+Use [Refresh contribution cards](https://github.com/yyiixxin-maker/yyiixxin-maker/actions/workflows/contributions.yml) on `main` to refresh the public profile. The job uses the repository's temporary `GITHUB_TOKEN`. It needs no personal access token. It only publishes after the tests and the entire GitHub query succeed.
+
+The action commits new SVGs only when a count or the reporting year changes. The README links to the exact revision containing both images, so a stale branch cache cannot mix an old image with new numbers. The date records the latest successful query. Repeating a run on the same UTC day with identical data produces no commit. The job uses a normal push and cannot force its changes over concurrent edits.
+
+For local development, run `python3 -B -m unittest discover -s tests -v`. Run `python3 tools/refresh.py` with Python 3.10+ and an authenticated [GitHub CLI](https://cli.github.com/) to preview the files. With a clean working tree and full history, `--commit` creates local commits with versioned links. Only the workflow's final step pushes to GitHub.
 
 The interval starts on January 1 UTC and ends at the time of the query. A project is a distinct public repository with at least one attributed commit or authored pull request in that interval, excluding this profile repository. Merged pull requests are a subset of those opened during the interval. These counts do not include issues or code reviews. No private repository names or access tokens are written to the profile.
 
