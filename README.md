@@ -8,7 +8,7 @@
 
 [打开地图](https://yyiixxin-maker.github.io/bridge-route/) · [看一个启发式算法失手的例子](https://yyiixxin-maker.github.io/bridge-route/?scene=counterexample) · [500 组小规模对照实验](https://github.com/yyiixxin-maker/bridge-route/blob/main/ALGORITHMS.md)
 
-[![BridgeRoute 城市配送路线](https://raw.githubusercontent.com/yyiixxin-maker/bridge-route/main/docs/preview.png)](https://yyiixxin-maker.github.io/bridge-route/)
+[![BridgeRoute 城市配送路线](https://yyiixxin-maker.github.io/bridge-route/preview.png)](https://yyiixxin-maker.github.io/bridge-route/)
 
 ## [Retrieval Diff](https://github.com/yyiixxin-maker/retrieval-diff)　中英文检索评测
 
@@ -16,7 +16,7 @@
 
 [查看交互评测](https://yyiixxin-maker.github.io/retrieval-diff/) · [看一个排名退步的例子](https://yyiixxin-maker.github.io/retrieval-diff/?a=e5&b=rrf&q=q17) · [评测方法](https://github.com/yyiixxin-maker/retrieval-diff/blob/main/METHODOLOGY.md)
 
-[![Retrieval Diff 排名对比](https://raw.githubusercontent.com/yyiixxin-maker/retrieval-diff/main/docs/preview.png)](https://yyiixxin-maker.github.io/retrieval-diff/)
+[![Retrieval Diff 排名对比](https://yyiixxin-maker.github.io/retrieval-diff/preview.png)](https://yyiixxin-maker.github.io/retrieval-diff/)
 
 ## [TradeFlow](https://github.com/yyiixxin-maker/mall-swarm-tradeflow)　商城交易可靠性
 
