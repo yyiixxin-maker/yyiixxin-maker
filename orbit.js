@@ -51,7 +51,7 @@ function createOrrery(onSelect){
       color:p.accent.slice(1).match(/../g).map(v=>parseInt(v,16)/255),spin:0,image:null,hot:0,opacity:1,focus:0}
     function prepare(tex){
       if(!glOn||document.hidden||!engine.prepare)return
-      const ready=()=>{if(glOn&&body.image===tex&&!film.active)engine.prepare?.(tex)}
+      const ready=()=>{if(glOn&&body.image===tex&&!film.active&&!overture.active)engine.prepare?.(tex)}
       if(window.requestIdleCallback)requestIdleCallback(ready,{timeout:450})
       else setTimeout(ready,78)
     }
@@ -92,7 +92,16 @@ function createOrrery(onSelect){
     const load=name=>new Promise((resolve,reject)=>{
       const im=new Image()
       im.decoding='async'
-      im.onload=()=>resolve(im);im.onerror=reject
+      im.onload=async()=>{
+        if(glOn&&high&&overture.active&&engine.prepare){
+          let decoded
+          try{
+            if(typeof createImageBitmap==='function')decoded=await createImageBitmap(im)
+            if(glOn)engine.prepare?.(im,decoded)
+          }catch{}finally{decoded?.close()}
+        }
+        resolve(im)
+      };im.onerror=reject
       let key=name+(high?'':'-lo')
       im.src=window.localStudio?.[key]||'studio/'+key+'.webp'
     })
@@ -104,15 +113,27 @@ function createOrrery(onSelect){
     }).catch(()=>{if(!high)earthMaps(true);else earthHi=false})
   }
   earthMaps(false)
-  let coverFrame=null,sceneClock=0,sceneTime=0
+  let mini=0
+  let coverFrame=null,sceneClock=0,sceneTime=0,primed=false
   function present(base,id,mode,skyPose){
     const now=performance.now()
     if(!reduced.matches)sceneClock+=min(.09,(now-sceneTime)*.001)
     sceneTime=now
     const v=film.project(base,id,mode,now,Math.round(W*ratio),Math.round(H*ratio),ratio,skyPose)
     const g=frame2d
+    if(overture.active&&mode==='tour'){
+      overture.draw(v,bodies,now,W,H,ratio,g,engine)
+      if(!glOn&&mini<9&&overture.elapsed>.94+mini*.234){
+        const b=bodies[8-mini++]
+        engine.prepareMini?.(b.i===0?{...b,earth}:b,now*.001)
+      }
+      if(!primed&&glOn&&engine.gpuEffects){
+        primed=true
+        engine.prime?.(bodies,earth)
+      }
+    }
     if(v.c){
-      if(!engine.gpuEffects)film.dust(g,v)
+      if(!engine.gpuEffects&&v.power>.005)film.dust(g,v)
       if(glOn)film.fragments(v,bodies[7].image)
     }
     for(const o of v.frame){
@@ -140,14 +161,17 @@ function createOrrery(onSelect){
     }
     let frame=v.frame
     if(glOn){
-      const density=engine.software?(film.active?.50:.84):1
+      const density=engine.software?(film.active?.50:overture.active?.68:.84):1
       const rw=Math.round(W*ratio*density),rh=Math.round(H*ratio*density)
       if(screen.width!==rw||screen.height!==rh){screen.width=rw;screen.height=rh}
       if(density!==1)frame=frame.map(o=>({...o,x:o.x*density,y:o.y*density,r:o.r*density}))
     }
     try{engine.render(frame,glOn?sceneClock:now/1000,v.c?v:null)}
     catch(error){if(!glOn)throw error;software();resize();engine.render(v.frame,now/1000)}
-    if(!engine.gpuEffects)film.optics(v)
+    if(!engine.gpuEffects){
+      if(v.c?.opening)get('flightFX').hidden=false
+      film.optics(v)
+    }
     return v
   }
   const onMetered=()=>navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType)
@@ -158,7 +182,7 @@ function createOrrery(onSelect){
     clearTimeout(warmId)
     warmId=setTimeout(()=>{
       if(document.hidden||onMetered()){warmAt=-1;return}
-      if(film.active){warmAt=-1;warmNext(i);return}
+      if(film.active||overture.active){warmAt=-1;warmNext(i);return}
       const next=bodies[(i+1)%projects.length]
       if(next.i)next.refine()
     },460)
@@ -171,7 +195,7 @@ function createOrrery(onSelect){
       return {...o,x:o.x*ratio,y:o.y*ratio,r:o.r*ratio,id:o.child&&!o.terrestrial?'moon':b.id,color:o.child?bodies[o.i].color:b.color,ring:b.ring,image:b.image,focus:1,earth:b.i===0?earth:null}
     })
     coverFrame=frame.findLast?.(o=>!o.child)||frame.filter(o=>!o.child).pop()
-    if(coverFrame)warmNext(coverFrame.i)
+    if(coverFrame&&!overture.active)warmNext(coverFrame.i)
     frame2d.clearRect(0,0,W,H)
     const out=present(frame,coverFrame?.id,'tour',[px*13,py*12,1.04,1])
     const local=o=>o&&({...o,x:o.x/ratio,y:o.y/ratio,r:o.r/ratio})
@@ -192,7 +216,7 @@ function createOrrery(onSelect){
   const flares=Array.from({length:55},()=>({x:rnd(),y:rnd(),f:rnd()+.3}))
   function backing(c,w,h){
     c.width=Math.round(w*ratio);c.height=Math.round(h*ratio)
-    const g=c.getContext('2d');g.scale(ratio,ratio);return g
+    const g=c.getContext('2d',{willReadFrequently:true});g.scale(ratio,ratio);return g
   }
   function fillSky(){
     const w=W+120,h=H+120

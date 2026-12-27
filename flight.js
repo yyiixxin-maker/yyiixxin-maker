@@ -48,22 +48,25 @@ function createFlight(){
     enabled=v
     sound.setAttribute('aria-pressed',String(v))
     sound.setAttribute('aria-label',sound.title=v?'关闭飞行音效':'开启飞行音效')
+    overture.sound(v,context)
     if(!v)silence()
   }
   sound.onclick=async()=>{
     if(enabled){toggle(false);return}
     try{
-      toggle(true)
       context??=new (window.AudioContext||window.webkitAudioContext)()
+      toggle(true)
       await context.resume()
       if(!decoded){
         const binary=atob(window.flightAudio)
         decoded=await context.decodeAudioData(Uint8Array.from(binary,c=>c.charCodeAt(0)).buffer)
       }
-      if(!shot)play(1.19,1,.46)
+      if(!shot&&!overture.active&&!document.documentElement.classList.contains('preflight'))play(1.19,1,.46)
     }catch{toggle(false);sound.title='浏览器不支持音效';sound.disabled=true}
   }
   if(!(window.AudioContext||window.webkitAudioContext)||!window.flightAudio)sound.hidden=true
+  get('score').hidden=sound.hidden
+  get('score').onclick=()=>sound.click()
   function flush(){if(commit){const f=commit;commit=null;f()}}
   function swap(fn){if(shot?.swap&&!shot.quick)commit=fn;else fn()}
   function clear(){
@@ -327,7 +330,7 @@ function createFlight(){
     const velocity=(c.swap?.097:.048)*heat+.0041
     const scale=px*min(1.46,max(.72,S/px/800))
     const color=['#95baff','#c9e5ff','#ecf4ff','#ffda98','#b4d9ff']
-    const count=simple?485:min(field.length,Math.round(855+W*H/1650))
+    const count=simple?(v.c.opening?245:485):min(field.length,Math.round(855+W*H/1650))
     for(let i=0;i<count;i++){
       const q=field[i],depth=q.z-advance
       if(depth<.055)continue

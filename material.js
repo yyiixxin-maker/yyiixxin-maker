@@ -3,6 +3,8 @@
 function webglOrrery(canvas) {
   const gl=canvas.getContext('webgl2',{alpha:true,depth:false,stencil:false,antialias:false,premultipliedAlpha:true})
   if(!gl)throw new Error('WebGL 2 unavailable')
+  const backend=gl.getExtension('WEBGL_debug_renderer_info')
+  if(backend&&/swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(backend.UNMASKED_RENDERER_WEBGL)))throw Error('CPU is faster than emulated WebGL')
   const program=gl.createProgram()
   function stage(type,source){
     const shader=gl.createShader(type)
@@ -260,11 +262,11 @@ function webglOrrery(canvas) {
   gl.uniform1i(gl.getUniformLocation(program,'night'),1)
   gl.uniform1i(gl.getUniformLocation(program,'weather'),2)
   const textures=new Map()
-  function bind(image){
+  function bind(image,source){
     if(textures.has(image)){gl.bindTexture(gl.TEXTURE_2D,textures.get(image));return}
     const t=gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D,t)
-    if(image)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image)
+    if(image)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source||image)
     else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,175,77,255]))
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
@@ -280,6 +282,7 @@ function webglOrrery(canvas) {
     try{lens=flightLens(gl)}
     catch(_){/* 2D overlays remain available on limited WebGL drivers. */}
   }
+  let disc=null
   let prime=null
   if(lens){
     prime=()=>{
@@ -292,14 +295,33 @@ function webglOrrery(canvas) {
       gl.disable(gl.SCISSOR_TEST)
     }
   }
-  return {software,gpuEffects:!!lens,prepare(image){
+  return {software,gpuEffects:!!lens,
+  get galaxy(){return !!disc},
+  startDisc(images){
+    if(!lens||disc)return
+    try {disc=stellarDisc(gl,images)}
+    catch(e){console.warn('Galaxy texture fallback',e.message)}
+    gl.activeTexture(gl.TEXTURE0)
+    gl.useProgram(program)
+  },
+  prime(objects,earth){
+    gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,2,2)
+    const warm=objects.map(o=>({...o,x:1,y:canvas.height-1,r:2,opacity:1,earth:o.i===0?earth:null}))
+    this.render(warm,0,null)
+    gl.disable(gl.SCISSOR_TEST)
+  },
+  prepare(image,source){
     if(!image||textures.has(image)||gl.isContextLost())return
     gl.activeTexture(gl.TEXTURE0)
-    bind(image)
+    bind(image,source)
   },render(bodies,now,camera){
     gl.viewport(0,0,canvas.width,canvas.height)
     if(prime){prime();prime=null}
     gl.clear(gl.COLOR_BUFFER_BIT)
+    if(disc&&camera?.galaxy){
+      disc(camera.galaxy)
+      gl.activeTexture(gl.TEXTURE0);gl.useProgram(program)
+    }
     if(lens&&camera){lens(camera,false);gl.useProgram(program)}
     gl.uniform2f(u.screen,canvas.width,canvas.height)
     gl.uniform1f(u.clock,now)

@@ -530,3 +530,97 @@ body[data-shot] #flightFX{contain:strict}
 @media(max-width:340px) and (orientation:portrait){.identity{font-size:13px;gap:4px}.about{gap:8px}.github{padding-left:9px}}
 
 body:is([data-shot="atlas"],[data-shot="mapOut"]) :is(#planets,#sun){opacity:var(--labels)}
+
+/* From the arm of the galaxy to the interactive Earth. */
+#prologue[hidden],#score[hidden],body:not(.roaming) #replay,.observing #replay{display:none}
+#prologue{
+ position:fixed;inset:0;z-index:12;isolation:isolate;overflow:hidden;
+ color:#f1f4fb;touch-action:manipulation;user-select:none;
+ --margin:clamp(22px,3.5vw,88px);--baseline:max(4.8vh,env(safe-area-inset-bottom));
+ background:linear-gradient(180deg,#01020548,transparent 16%,transparent 76%,#02040bc9);
+ opacity:var(--deckAlpha,1)
+}
+#prologue::before,#prologue::after{position:absolute;content:"";left:0;width:100%;height:var(--bar,3.2vh);background:#010206;pointer-events:none}
+#prologue::before{top:0}
+#prologue::after{bottom:0}
+.signature,.cinemaKeys,#score,#skipIntro,#replay{display:flex;align-items:center}
+.signature,.cinemaKeys{position:absolute;bottom:var(--baseline);height:48px}
+.signature{left:var(--margin);gap:12px;font-size:clamp(16px,1.3vw,24px);font-weight:640;letter-spacing:.012em;color:#f8f6f0;text-shadow:0 2px 18px #010208}
+.signature img{width:2.15em;height:auto}
+.cinemaKeys{right:var(--margin);gap:clamp(10px,1.15vw,30px)}
+.cinemaKeys button{min-width:44px;min-height:44px;justify-content:center;color:#f5f5f6;text-shadow:0 1px 9px #000;background:transparent;border:0;transition:color .18s}
+#score{opacity:.81;padding:0}
+#score svg{width:21px;height:21px}
+#score[aria-pressed="true"] .mute{display:none}
+#score[aria-pressed="true"],.cinemaKeys button:hover,.roaming #replay:hover{color:#ffdc9e;opacity:1}
+#skipIntro{font-size:.94rem;letter-spacing:.064em;font-weight:480;gap:10px;white-space:nowrap;padding:0 3px}
+#skipIntro svg{width:29px;height:29px;fill:currentColor;stroke:none}
+#skipIntro circle{fill:none;stroke:#e5ecff66;stroke-width:1}
+#skipIntro #cutProgress{stroke:#ffdb98;stroke-width:1.65;stroke-dasharray:1;stroke-dashoffset:1;transform:rotate(-90deg);transform-origin:center}
+#replay{min-height:38px;min-width:26px;justify-content:center;padding:0 2px;gap:7px;font-size:.875rem;letter-spacing:.02em;font-weight:500;color:#d9dce3}
+#replay svg{width:20px;height:20px}
+.arrival #glScene{opacity:1;transition:none}
+.arrival #firstLight{display:none}
+.arrival .mast,.arrival .lead,.arrival .reel,.arrival #gestures{transition:none;pointer-events:none;opacity:0;will-change:opacity,translate}
+.arrival .mast{opacity:var(--mastAlpha,0);translate:0 calc(-9px * (1 - var(--mastAlpha,0)))}
+.arrival .lead{opacity:var(--textAlpha,0);translate:0 calc(17px * (1 - var(--textAlpha,0)))}
+.arrival .reel{opacity:var(--railAlpha,0);translate:0 calc(20px * (1 - var(--railAlpha,0)))}
+.arrival #gestures{opacity:calc(var(--railAlpha,0) * .86)}
+.arrival #journey,.arrival .mast{pointer-events:none}
+.arrival body.roaming:not(.observing) #sky,.arrival body.roaming:not(.observing) #stars{
+ will-change:transform,opacity
+}
+.arrival body.roaming:not(.observing) #sky{opacity:var(--skyAlpha,.38)}
+.arrival body.roaming:not(.observing) #stars{opacity:var(--starAlpha,.57)}
+.arrival.landing body.roaming:not(.observing) #sky,.arrival.landing body.roaming:not(.observing) #stars{
+ mask-image:linear-gradient(90deg,rgba(0,0,0,var(--maskLeft,1)),rgba(0,0,0,var(--maskMid,1)) 30%,#000 69%,rgba(0,0,0,var(--maskRight,1)))
+}
+@media(max-width:1280px){#replay span{display:none}}
+@media(max-width:800px) and (orientation:portrait),(max-aspect-ratio:10/11){
+ #prologue{--margin:5vw;--baseline:max(4.4vh,calc(env(safe-area-inset-bottom) + 14px))}
+ .signature{gap:7px;font-size:clamp(13px,3.6vw,18px);letter-spacing:-.01em}
+ .signature img{width:2em}
+ #skipIntro{gap:6px;font-size:.875rem;letter-spacing:.025em}
+ #skipIntro svg{width:25px;height:25px}
+ .cinemaKeys{gap:3px}
+ .arrival.landing body.roaming:not(.observing) #sky,.arrival.landing body.roaming:not(.observing) #stars{
+   mask-image:linear-gradient(180deg,rgba(0,0,0,var(--maskLeft,1)),#000 36%,rgba(0,0,0,var(--maskMid,1)) 73%,rgba(0,0,0,var(--maskRight,1)))
+ }
+}
+@media(max-width:370px){
+ .roaming .about{gap:6px}
+ .roaming #replay{padding:0;min-width:22px}
+ .roaming .identity{font-size:13px;gap:6px}
+ .roaming .identity img{width:28px}
+ #prologue{--margin:4vw}
+ .signature{font-size:12px;gap:4px}
+}
+@media(max-height:450px) and (orientation:landscape){
+ .signature{font-size:14px;gap:6px}
+ #prologue{--baseline:max(2.7vh,env(safe-area-inset-bottom))}
+ #skipIntro{font-size:.875rem}
+}
+#discVolume{position:fixed;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:screen}
+#discVolume canvas{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform;max-width:none;max-height:none}
+#discVolume canvas:first-child{opacity:.54}
+.arrival .mast:not([inert]),.arrival main:not([inert]) #journey{pointer-events:auto}
+
+#coldSpace{display:none}
+.arrival #coldSpace{display:block;position:fixed;inset:0;z-index:10;pointer-events:none;opacity:0;visibility:hidden;background:#05070d;transition:opacity .49s ease,visibility 0s .49s}
+.arrival.preflight #coldSpace{visibility:visible;opacity:.999;transition:none}
+#coldSpace img{--ax:49.4%;--ay:45.5%;--zoom:1.116;position:absolute;width:100%;height:auto;left:var(--ax);top:var(--ay);transform-origin:var(--ax) var(--ay);transform:translate(calc(0% - var(--ax)),calc(0% - var(--ay))) scale(var(--zoom));transition:transform .49s linear}
+@media(max-aspect-ratio:999/1000){#coldSpace img{--ax:50.4%;--ay:45.8%;--zoom:1.098}}
+.arrival.preflight #coldSpace img{--zoom:1;transition:none}
+.arrival.quietStars:not(.landing) body.roaming:not(.observing) :is(#sky,#stars){transform:none!important;filter:none;mask-image:none;will-change:auto}
+.arrival.quietStars:not(.landing) body.roaming:not(.observing) #sky{opacity:.32}
+.arrival.quietStars:not(.landing) body.roaming:not(.observing) #stars{opacity:.56}
+.arrival.quietStars.landing :is(#sky,#stars){transition:filter .94s ease,opacity .85s ease}
+.arrival.quietStars :is(#sky,#stars){transform:none!important}
+.arrival.quietStars:not(.landing) :is(.mast,.lead,.reel,#signals,#vessel){visibility:hidden}
+
+.arrival.preflight .mast,.arrival.preflight .lead,.arrival.preflight .reel,.arrival.preflight #gestures{opacity:.39}
+.arrival.preflight #vessel{opacity:.54!important}
+.arrival #signals,.arrival #vessel{will-change:transform,opacity}
+.arrival #vessel .targetName svg{backdrop-filter:none}
+.arrival #prologue{--bar:3.3vh}
+@media(orientation:portrait){.arrival #prologue{--bar:1.45vh}}

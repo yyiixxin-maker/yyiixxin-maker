@@ -7,6 +7,13 @@ function createCraft(redraw) {
  const lab=get('lab'), bay=get('turntable'), frame=get('instrument'),vessel=get('vessel')
  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
  let canvas=get('probeCanvas'),artist=null,model,broken=false
+ // Compile the probe shaders before the opening shot starts. Vertex buffers
+ // can be bound independently when the compressed model arrives.
+ let setupGraphics
+ const graphicsOptions={antialias:true,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:false,depth:true}
+ if(document.documentElement.dataset.renderer==='webgl2'&&document.documentElement.classList.contains('arrival')){
+   try{setupGraphics=graphics()}catch{}
+ }
  const multiply=([a,b,c,d],[x,y,z,w])=>[a*x-b*y-c*z-d*w,a*y+b*x+c*w-d*z,a*z-b*w+c*x+d*y,a*w+b*z-c*y+d*x]
  const Rx=a=>[cos(a/2),sin(a/2),0,0],Ry=a=>[cos(a/2),0,sin(a/2),0],Rz=a=>[cos(a/2),0,0,sin(a/2)]
  const unit=q=>{const d=hypot(...q);return q.map(x=>x/d)}
@@ -52,7 +59,8 @@ function createCraft(redraw) {
    const indices=new (n>65535?Uint32Array:Uint16Array)(data,12+n*12,count)
    model={n,bytes,indices}
    try{
-     artist=graphics()
+     artist=(setupGraphics||graphics())()
+     setupGraphics=null
      canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();fallback()},{once:true})
    }catch{fallback()}
    frame.dataset.mode=artist.mode
@@ -64,7 +72,8 @@ function createCraft(redraw) {
    artist=raster();frame.dataset.mode=artist.mode;redraw();wake()
  }
  function graphics(){
-   const gl=canvas.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:false,depth:true})
+   if(document.documentElement.dataset.renderer==='cpu')throw Error('Software projection')
+   const gl=canvas.getContext('webgl2',graphicsOptions)
    if(!gl)throw Error('Software renderer requested')
    const program=gl.createProgram()
    function shader(kind,source){
@@ -152,6 +161,7 @@ function createCraft(redraw) {
    }`)
    gl.linkProgram(program)
    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+   return ()=>{
    gl.useProgram(program)
    const vao=gl.createVertexArray()
    gl.bindVertexArray(vao)
@@ -176,6 +186,7 @@ function createCraft(redraw) {
      gl.uniform1f(u.detail,large?1:0);gl.uniform1i(u.selected,sel);gl.uniform1f(u.isolate,large?mask:0)
      gl.drawElements(gl.TRIANGLES,model.indices.length,model.n>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0)
    }}
+   }
  }
  // Indexed CPU fallback. It uses the same positions and part offsets as the GPU.
  function raster(){

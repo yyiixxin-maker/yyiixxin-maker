@@ -1,6 +1,6 @@
 // CPU path for browsers without a working WebGL context.
 function softwareOrrery(canvas) {
-  const ctx = canvas.getContext('2d'), cache = new Map()
+  const ctx = canvas.getContext('2d',{willReadFrequently:true}), cache = new Map()
   const {sin, cos, sqrt, max, min, abs, PI} = Math
   const turn = 2 * PI
   function surface(size) {
@@ -190,5 +190,12 @@ function softwareOrrery(canvas) {
       ctx.restore()
     }
   }
-  return {render}
+  // Decode one miniature surface per interval, while still outside the system.
+  function prepareMini(b,now){
+    if(!b||!b.image?.naturalWidth||cache.has(b.id))return
+    const s={}
+    cache.set(b.id,s)
+    shade(b,s,72,now)
+  }
+  return {render,prepareMini}
 }

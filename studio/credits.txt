@@ -16,3 +16,5 @@ The six independent demos come from yyiixxin-maker's public repositories.
 https://github.com/yyiixxin-maker
 
 飞行音效 flyby.mp3 由 Sound 生成，经剪辑、转码后嵌入网页。默认静音，播放速度和声像随镜头变化。
+
+开场音乐 overture.mp3 由 Sound 为本站生成，转码后在访客主动开声时播放。银河星盘与星际尘埃由程序生成。

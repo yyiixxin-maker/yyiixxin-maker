@@ -37,12 +37,12 @@ const owner='yyiixxin-maker', github='https://github.com/'+owner, baseTitle=docu
 const attr=' target="_blank" rel="noopener noreferrer"'
 const art=p=>'<span class="mini'+(p.ring?' ring':'')+'"><img loading="lazy" src="'+(window.thumbnailAtlas?.[p.id]||(p.id==='bridge-route'?'studio/emblem.webp':'space/'+p.id+'.webp'))+'" alt=""></span>'
 const tags=tech=>'<div class="tags">'+tech.map(t=>'<span>'+t+'</span>').join('')+'</div>'
+const overture=createPrologue()
 const film=createFlight()
-const system=createOrrery(select)
+let system,journey
 let filter='全部',returnView='tour',timer
 let current=-1,dir=1,previousControl=null
 const number=i=>String(i).padStart(2,'0')
-const journey=createJourney(system,select)
 function select(id){
   if(dialog.open&&location.hash==="#"+id)return
   if(dialog.open){
@@ -122,6 +122,7 @@ window.addEventListener('keydown',e=>{
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(e.key==='ArrowRight'?1:-1)}
 })
 function render(){
+ if(overture.active)overture.end()
  const name=location.hash.slice(1)
  const p=projects.find(p=>p.id===name)
  if(p||name==='about'){
@@ -237,7 +238,39 @@ function toolbarTap(b){
     b.click()
   },{passive:false})
 }
-document.querySelectorAll('.arrowKey,#close,#back,.deck button,#leave,#explore,.switch button,.toolbar button,#bio,#immersive,#recenter,#spin,#vessel,#parts button,#sound,#cruise,#prevProject,#nextProject').forEach(toolbarTap)
-window.addEventListener('hashchange',render)
-document.body.classList.remove('starting')
-libraryView();render()
+document.querySelectorAll('.arrowKey,#close,#back,.deck button,#leave,#explore,.switch button,.toolbar button,#bio,#immersive,#recenter,#spin,#vessel,#parts button,#sound,#cruise,#replay,#skipIntro,#score,#prevProject,#nextProject').forEach(toolbarTap)
+function mountPortfolio(){
+  if(system)return
+  system=createOrrery(select)
+  journey=createJourney(system,select)
+  window.addEventListener('hashchange',render)
+  document.body.classList.remove('starting')
+  libraryView();render()
+  overture.connect()
+}
+if(document.documentElement.classList.contains('preflight')){
+  // Give the browser a paint before asking for graphics contexts.
+  const prologue=byId('prologue')
+  prologue.hidden=false
+  document.querySelector('main').inert=document.querySelector('.mast').inert=true
+  function earlySkip(e){
+    if(e.type==='keydown'&&!['Escape',' '].includes(e.key))return
+    if(e.type==='keydown')e.preventDefault()
+    document.documentElement.classList.remove('preflight','arrival')
+    prologue.hidden=true
+    document.querySelector('main').inert=document.querySelector('.mast').inert=false
+  }
+  byId('skipIntro').onclick=earlySkip
+  window.addEventListener('keydown',earlySkip,true)
+  const start=()=>{
+    if(system)return
+    window.removeEventListener('keydown',earlySkip,true)
+    if(location.hash&&location.hash!=='#intro'||matchMedia('(prefers-reduced-motion: reduce)').matches)earlySkip({type:'change'})
+    mountPortfolio()
+  }
+  const cover=byId('coldSpace').querySelector('img')
+  const show=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(start,20)))
+  if(cover.decode)cover.decode().then(show,show)
+  else show()
+  setTimeout(start,440)
+}else mountPortfolio()

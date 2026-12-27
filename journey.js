@@ -3,7 +3,7 @@
 function createJourney(system,select){
  const get=id=>document.getElementById(id)
  const box=get('journey'),hit=get('globe'),craft=get('vessel'),still=get('firstLight')
- const canvas=get('signals'),ctx=canvas.getContext('2d')
+ const canvas=get('signals'),ctx=canvas.getContext('2d',{willReadFrequently:true})
  const strip=get('strip'),cruise=get('cruise'),meter=get('progressRing')
  const {sin,cos,PI,hypot,exp,min,max,abs,round,sqrt}=Math
  const tau=PI*2,rad=PI/180
@@ -413,6 +413,10 @@ function createJourney(system,select){
    const {primary:b,near,depart,arrive}=lens
    ctx.clearRect(0,0,W,H)
    const state=lens.c
+   if(state?.opening&&overture.elapsed<.001){
+     // Populate the canvas paint and stroke caches behind the establishing frame.
+     decorate(o);ctx.clearRect(0,0,W,H)
+   }
    const shown=state?{...b,opacity:arrive}:o
    moonControl(shown,m)
    if(state&&near?.i===0&&depart>.001)decorate({...near,opacity:depart})
@@ -433,13 +437,13 @@ function createJourney(system,select){
      const t=cos(clock*.238),u=sin(clock*.238)
      const at=clamp(.83,o.r/R,1.16)
      const dxFly=state?a.x-o.x:0,dyFly=state?a.y-o.y:0
-     const x=X+R*.726*at+dxFly*1.34
-     const y=Y+R*.639*at+dyFly*1.33
+     const x=X+R*.726*at+dxFly*1.34+(state?.opening?R*.27*(1-a.opacity):0)
+     const y=Y+R*.639*at+dyFly*1.33+(state?.opening?R*.095*(1-a.opacity):0)
      const s=state?max(.1,a.r/R):at
      craft.style.transform='translate3d('+(x-sw*.5)+'px,'+(y-sh*.5)+'px,0) scale('+s+')'
      if(!pilot.active)get('instrument').style.transform='translate('+(R*(.038*t-dx*.041))+'px,'+(R*(.042*u-dy*.047))+'px) scale('+(1+follow*.083)+')'
      craft.style.opacity=a.opacity;craft.inert=a.opacity<.86
-     pilot.show(dt,clock,dx,dy,over,full||quality!==system.quality)
+     if(!state?.opening||a.opacity>.001||quality!==system.quality)pilot.show(dt,clock,dx,dy,over,full||quality!==system.quality)
    }
    quality=system.quality
    if(!box.classList.contains('painted')&&(index>0||quality||clock>1.35||performance.now()-down>2400)){
@@ -454,7 +458,7 @@ function createJourney(system,select){
    timer=0
    if(!active||document.hidden||pilot.active)return
    const dt=clamp(.001,(now-time)/1000,.085)
-   const quick=points.size||captured||abs(angular)>.014||abs(velocity)>.02||abs(speed)>.02||abs(z-zTarget)>.002||film.active||guided||abs(lift-Number(hot))+abs(follow-Number(over))>.01||abs(dx-mx)+abs(dy-my)>.004
+   const quick=overture.active||points.size||captured||abs(angular)>.014||abs(velocity)>.02||abs(speed)>.02||abs(z-zTarget)>.002||film.active||guided||abs(lift-Number(hot))+abs(follow-Number(over))>.01||abs(dx-mx)+abs(dy-my)>.004
    const force=dirty||quality!==system.quality
    if(!force&&now-time<(quick?13:system.hardware?32:54)){
      timer=requestAnimationFrame(animate);return
@@ -486,7 +490,7 @@ function createJourney(system,select){
    lift=lerp(lift,Number(hot),move);follow=lerp(follow,Number(over),move)
    z=lerp(z,zTarget,move)
    paint(dt,force)
-   if((!reduced.matches||quick||!box.classList.contains('painted')||quality<2048&&performance.now()-down<9000)&&!timer)timer=requestAnimationFrame(animate)
+   if((overture.active||!reduced.matches||quick||!box.classList.contains('painted')||quality<2048&&performance.now()-down<9000)&&!timer)timer=requestAnimationFrame(animate)
  }
  function gap(){
    const [a,b]=points.values()
@@ -556,7 +560,7 @@ function createJourney(system,select){
  })
  box.addEventListener('pointercancel',()=>swipe=null)
  window.addEventListener('pointermove',e=>{
-   if(!active||pilot.active||e.pointerType!=='mouse'||reduced.matches||points.size)return
+   if(overture.active||!active||pilot.active||e.pointerType!=='mouse'||reduced.matches||points.size)return
    mx=e.clientX/W-.5;my=e.clientY/H-.5
  })
  window.addEventListener('keydown',e=>{
@@ -590,6 +594,14 @@ function createJourney(system,select){
  document.fonts.ready.then(()=>{if(active)layout()})
  buttons[0].setAttribute('aria-current','true')
  fill()
- return {start,stop,change,reset,get id(){return projects[index].id}}
+ function origin(){
+   manual();film.skip()
+   change(0,false);reset()
+   dx=dy=mx=my=follow=phase=0;z=zTarget=1
+   hot=over=false
+   points.clear()
+   layout();wake()
+ }
+ return {start,stop,change,reset,origin,wake,get id(){return projects[index].id}}
 }
 
