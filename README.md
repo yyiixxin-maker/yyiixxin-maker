@@ -44,3 +44,12 @@
 ### 学习记录
 
 [llm-learning](https://github.com/yyiixxin-maker/llm-learning) 记录我在笔记本上跑 PyTorch 和 CUDA 的实验，包括 [CPU 与 GPU 矩阵乘法的原始输出](https://github.com/yyiixxin-maker/llm-learning/blob/main/reports/day02_gpu_matmul.txt)。
+
+### 跨领域项目
+
+| 领域 | 源码 | 在线实验 |
+| --- | --- | --- |
+| 计算机图形学 | [Raster Peel](https://github.com/yyiixxin-maker/raster-peel) · TypeScript | [点选灯塔上的像素，看 4 个采样点如何决定颜色](https://yyiixxin-maker.github.io/raster-peel/) |
+| 存储系统 | [Tornlog](https://github.com/yyiixxin-maker/tornlog) · Rust | [给日志补上 1 字节，观察整批修改同时生效](https://yyiixxin-maker.github.io/tornlog/) |
+| 天文数据分析 | [Foldlight](https://github.com/yyiixxin-maker/foldlight) · Python | [对照 Kepler 两季观测，检验约 2.205 天的凌星周期](https://yyiixxin-maker.github.io/foldlight/) |
+| 编译原理 | [Unitspan](https://github.com/yyiixxin-maker/unitspan) · Go | [找出 Wh 和 W 相加的量纲错误，改写公式计算续航](https://yyiixxin-maker.github.io/unitspan/) |
